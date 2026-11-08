@@ -400,11 +400,7 @@ code.path { font-size: 11.5px; background: var(--bg); padding: 3px 6px; border-r
 @media (max-width: 1100px) {
   #panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 30; box-shadow: var(--shadow); width: min(760px, 92vw); }
 }
-@media (max-width: 760px) {
-  #sidebar { display: none; }
-  .panel-props { display: none; }
-  #panel { min-width: 0; width: 100vw; }
-}
+
 
 @container (max-width: 980px) {
   .row .proj-pill, .row .date { display: none; }
@@ -413,4 +409,82 @@ code.path { font-size: 11.5px; background: var(--bg); padding: 3px 6px; border-r
   .row .label-pill, .row .meta .due[title="Arvio"] { display: none; }
   .filter-input { width: 150px; }
   .topbar .btn.primary { padding: 4px 8px; }
+}
+
+/* ------------------------------------------------ kirjautuminen & etäkäyttö */
+.login { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; padding: 20px; }
+.login-box { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; }
+.login-box .ws-logo { margin: 0 auto; }
+.login-box h2 { margin: 0; }
+.login-box p { margin: 0 0 6px; line-height: 1.5; }
+.login-box input { text-align: center; font-size: 20px; letter-spacing: 2px; font-family: ui-monospace, "SF Mono", Menlo, monospace; padding: 10px; }
+.login-err { color: var(--danger); min-height: 1.2em; font-size: 12.5px; }
+.remote-grid { display: grid; grid-template-columns: 1fr 168px; gap: 16px; align-items: start; margin-top: 6px; }
+.remote-url { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+.remote-url input { accent-color: var(--accent); margin-top: 3px; }
+.code-big { font: 600 20px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 2px; color: var(--text); }
+.qr { background: #fff; border-radius: 10px; padding: 6px; width: 168px; height: 168px; display: grid; place-items: center; }
+.qr svg { width: 100%; height: 100%; }
+
+/* ------------------------------------------------ mobiili */
+.menu-toggle { display: none; }
+#drawer-scrim { display: none; }
+@media (hover: none) {
+  .comment .del { opacity: 1; }
+  .row { height: 46px; }
+}
+@media (max-width: 760px) {
+  #app { height: 100dvh; }
+  body { font-size: 14px; }
+  input, textarea, select { font-size: 16px !important; } /* estää iOS:n zoomauksen */
+  .menu-toggle { display: inline-grid; margin-left: -6px; }
+  #sidebar {
+    display: flex; position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(290px, 84vw);
+    transform: translateX(-102%); transition: transform .2s ease; box-shadow: var(--shadow);
+    padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .drawer-open #sidebar { transform: none; }
+  .drawer-open #drawer-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,.45); }
+  .nav-item { min-height: 38px; font-size: 14.5px; }
+  .topbar { padding: env(safe-area-inset-top) 12px 0; height: calc(50px + env(safe-area-inset-top)); gap: 6px; }
+  .topbar h1 { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .tabs { display: none; }
+  .topbar .seg button { padding: 5px 7px; font-size: 0; gap: 0; }
+  .topbar .btn.primary { font-size: 0; gap: 0; padding: 6px 8px; }
+  .filterbar { padding: 8px 12px; }
+  .filter-input { flex: 1 1 100%; width: auto; }
+  .row { padding: 0 12px; gap: 8px; }
+  .row .key { width: auto; font-size: 12px; }
+  .group-head { padding: 0 12px; }
+  .board { padding: 10px 12px; scroll-snap-type: x mandatory; }
+  .col { width: 82vw; scroll-snap-align: start; }
+  .content { padding-bottom: env(safe-area-inset-bottom); -webkit-overflow-scrolling: touch; }
+
+  #panel { position: fixed; inset: 0; z-index: 30; width: 100vw; min-width: 0; border: 0; }
+  .panel-head { padding: env(safe-area-inset-top) 8px 0 16px; height: calc(50px + env(safe-area-inset-top)); }
+  .panel-body { flex-direction: column; overflow-y: auto; }
+  .panel-main { overflow: visible; padding: 18px 16px calc(60px + env(safe-area-inset-bottom)); }
+  .panel-props {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; width: auto; border-left: 0; border-bottom: 1px solid var(--border);
+    order: -1; padding: 8px 12px 12px; overflow: visible;
+  }
+  .panel-props .prop-label { margin: 8px 4px 0; }
+  .panel-props .prop-label[style] { display: none; }
+  .title-input { font-size: 20px; }
+
+  .backdrop.dim { padding-top: max(12px, env(safe-area-inset-top)); place-items: start stretch; padding-left: 8px; padding-right: 8px; }
+  .modal, .palette { width: 100%; max-height: 86dvh; }
+  .menu { max-width: calc(100vw - 16px); }
+  .menu-item { padding: 9px 10px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .remote-grid { grid-template-columns: 1fr; }
+  .docs { flex-direction: column; }
+  .docs-list { width: auto; max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--border); }
+  .doc-editor { padding: 18px 16px 80px; }
+  .overview { padding: 18px 16px 80px; }
+  .projects-grid { padding: 12px; grid-template-columns: 1fr; }
+  .sidebar-foot .icon-btn { width: 36px; height: 36px; }
+  .search-btn kbd { display: none; }
+  .col.empty-col { display: none; }
+  #toasts { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }

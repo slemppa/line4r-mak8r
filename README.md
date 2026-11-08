@@ -28,6 +28,18 @@ Ilman asennusta: `npm start` ja avaa http://localhost:4747
 
 Poisto: `bash scripts/install-mac-app.sh --uninstall` (data säilyy).
 
+## Puhelimella ja muilla laitteilla
+
+1. Macilla: **Asetukset → Puhelin ja muut laitteet → Salli yhteydet muista laitteista**.
+2. Skannaa QR-koodi puhelimen kameralla (tai avaa näytetty osoite ja syötä koodi). Kirjautuminen tarvitaan vain kerran laitetta kohden.
+3. iPhonella: Safari → **Jaa → Lisää Koti-valikkoon**, niin Line4r aukeaa kuin oma sovellus.
+
+- Kotiverkossa toimii suoraan (sama Wi-Fi). Kodin ulkopuolelta: asenna [Tailscale](https://tailscale.com) Maciin ja puhelimeen – osoite näkyy asetuksissa automaattisesti.
+- Data pysyy Macilla; puhelin on vain ikkuna siihen. **Macin pitää olla päällä ja hereillä** (Järjestelmäasetukset → Akku / Energia → estä automaattinen nukkuminen) ja palvelimen käynnissä – suositus: `bash scripts/install-mac-app.sh --autostart`.
+- Ensimmäisellä kerralla macOS voi kysyä, sallitaanko Node.js:lle saapuvat yhteydet – valitse *Salli*.
+- Mac itse ei tarvitse koodia. Muut laitteet tarvitsevat; kirjautumisyrityksiä rajoitetaan. *Vaihda koodi ja kirjaa kaikki ulos* -linkki mitätöi kaikki laitteet.
+- Yhteys on salaamaton HTTP – kotiverkossa ja Tailscalessa (joka salaa liikenteen itse) tämä on ok, mutta älä avaa porttia julkiseen internetiin.
+
 ## Ominaisuudet
 
 - **Issuet**: tila (Backlog → Tehtävä → Työn alla → Tarkistuksessa → Valmis / Peruttu), prioriteetti, tunnisteet, eräpäivä, arvio, alaissuet, kommentit ja muutoshistoria
@@ -67,7 +79,7 @@ Poisto: `bash scripts/install-mac-app.sh --uninstall` (data säilyy).
 
 Ympäristömuuttujat: `LINE4R_PORT` (oletus 4747), `LINE4R_DATA_DIR`.
 
-Palvelin kuuntelee vain osoitteessa `127.0.0.1`, joten se ei näy verkkoon.
+Oletuksena palvelin kuuntelee vain osoitteessa `127.0.0.1` eikä näy verkkoon; muut laitteet sallitaan asetuksista (tallentuu tiedostoon `config.json`).
 
 ## Kehitys
 
@@ -76,4 +88,4 @@ npm start   # palvelin
 npm test    # API-pikatesti väliaikaisella datalla
 ```
 
-Rakenne: `server.js` (HTTP + JSON-tallennus), `public/` (käyttöliittymä, vanilla JS – ei build-vaihetta).
+Rakenne: `server.js` (HTTP + JSON-tallennus + kirjautuminen), `public/` (käyttöliittymä, vanilla JS – ei build-vaihetta), `public/vendor/qrcode.js` ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT).

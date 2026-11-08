@@ -157,8 +157,39 @@ async function api(method, url, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && json.login) { showLogin(); throw new Error(json.error); }
   if (!res.ok) throw new Error(json.error || `Virhe ${res.status}`);
   return json;
+}
+
+// ------------------------------------------------------------ kirjautuminen (muut laitteet)
+function showLogin(message) {
+  if ($('#login')) return;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="login" class="login">
+      <form class="login-box">
+        <div class="ws-logo" style="width:44px;height:44px;font-size:22px;border-radius:12px">L</div>
+        <h2>Line4r</h2>
+        <p class="muted">Syötä koodi, jonka näet Macilla kohdassa<br><b>Asetukset → Puhelin ja muut laitteet</b>.</p>
+        <input id="login-code" class="text-input" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+        <div id="login-err" class="login-err">${esc(message || '')}</div>
+        <button class="btn primary" style="justify-content:center;padding:9px">Kirjaudu</button>
+      </form>
+    </div>`);
+  const input = $('#login-code');
+  input.focus();
+  $('#login form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await login(input.value);
+      location.reload();
+    } catch (err) { $('#login-err').textContent = err.message; }
+  });
+}
+async function login(code) {
+  const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || 'Kirjautuminen epäonnistui');
 }
 async function refresh() {
   S.db = await api('GET', '/api/state');
@@ -215,6 +246,7 @@ function go(hash) {
   if (location.hash === hash) { S.route = parseRoute(); render(); } else location.hash = hash;
 }
 window.addEventListener('hashchange', () => {
+  setDrawer(false);
   S.route = parseRoute();
   S.focusId = null;
   S.filter.projectId = null;
@@ -270,6 +302,14 @@ function render(opts = {}) {
   if (!opts.skipMain) renderMain();
   if (!opts.skipPanel) renderPanel();
 }
+// Mobiili: valikkonappi jokaisen näkymän yläpalkkiin
+function addMenuButton() {
+  const bar = $('#main .topbar');
+  if (bar && !$('.menu-toggle', bar)) {
+    bar.insertAdjacentHTML('afterbegin', `<button class="icon-btn menu-toggle" data-act="drawer" title="Valikko">${ICON.svg('<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>', 18)}</button>`);
+  }
+}
+function setDrawer(open) { document.body.classList.toggle('drawer-open', open); }
 
 function renderSidebar() {
   const r = S.route;
@@ -329,10 +369,11 @@ function topbar(title, extra = '') {
 function renderMain() {
   const r = S.route;
   const main = $('#main');
-  if (r.name === 'projects') return renderProjects(main);
-  if (r.name === 'project' && r.tab === 'overview') return renderOverview(main);
-  if (r.name === 'project' && r.tab === 'docs') return renderDocs(main);
-  return renderIssues(main);
+  if (r.name === 'projects') renderProjects(main);
+  else if (r.name === 'project' && r.tab === 'overview') renderOverview(main);
+  else if (r.name === 'project' && r.tab === 'docs') renderDocs(main);
+  else renderIssues(main);
+  addMenuButton();
 }
 
 // ------------------------------------------------------------ issues-näkymä
@@ -443,7 +484,7 @@ function renderBoard(content, list) {
   const cols = groupByStatus(list, STATUSES.map((s) => s.id));
   S.visible = cols.flatMap((c) => c.items);
   content.innerHTML = `<div class="board">${cols.map((c) => `
-    <div class="col" data-col="${c.status}">
+    <div class="col${c.items.length ? '' : ' empty-col'}" data-col="${c.status}">
       <div class="col-head">${ICON.status(c.status)}<span>${esc(statusName(c.status))}</span><span class="count">${c.items.length}</span>
         <span class="grow"></span><button class="icon-btn" data-act="new-issue" data-status="${c.status}" title="Uusi issue">${I.plus}</button></div>
       <div class="col-body">${c.items.map((i) => cardHtml(i, showProject)).join('')}</div>
@@ -1110,6 +1151,8 @@ function settingsModal() {
         <button class="icon-btn" data-m="del-label" title="Poista">${I.trash}</button></div>`).join('')}
       <div class="settings-row"><span style="width:26px"></span><input class="name" id="new-label" placeholder="+ Uusi tunniste (Enter)"></div>
 
+      ${S.db.isLocal ? `<div class="section-title">Puhelin ja muut laitteet</div><div id="remote-box" class="muted small">Ladataan…</div>` : ''}
+
       <div class="section-title">Data</div>
       <p class="muted small" style="margin:0 0 10px">Kaikki tiedot tallennetaan paikallisesti tälle koneelle. Päivittäinen varmuuskopio tallentuu samaan kansioon (backups/).<br>
         <code class="path">${esc(S.db.dataFile || '')}</code></p>
@@ -1152,6 +1195,7 @@ function settingsModal() {
     });
   };
   draw();
+  if (S.db.isLocal) drawRemote($('#remote-box', box));
   box.addEventListener('click', async (e) => {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (m === 'close') close();
@@ -1170,6 +1214,71 @@ function settingsModal() {
       draw();
     }
   });
+}
+
+async function drawRemote(el) {
+  if (!el) return;
+  let r;
+  try { r = await api('GET', '/api/remote'); } catch (e) { el.textContent = e.message; return; }
+  const on = r.enabled || r.forced;
+  const sel = Math.min(store.get('remoteUrl', 0), Math.max(0, r.urls.length - 1));
+  const url = r.urls[sel]?.url;
+  el.innerHTML = `
+    <label class="switch" style="color:var(--text);font-size:13px;margin-bottom:8px">
+      <input type="checkbox" id="remote-on"${on ? ' checked' : ''}${r.forced ? ' disabled' : ''}> Salli yhteydet muista laitteista (puhelin, tabletti, toinen kone)
+    </label>
+    ${!on ? `<p style="margin:4px 0 0">Nyt Line4r näkyy vain tälle Macille. Kun sallit yhteydet, avaa osoite puhelimen selaimessa (sama Wi-Fi tai Tailscale) ja syötä koodi kerran.</p>` : `
+      <div class="remote-grid">
+        <div>
+          <div style="margin-bottom:6px">Avaa puhelimella:</div>
+          ${r.urls.length ? r.urls.map((u, i) => `<label class="remote-url"><input type="radio" name="rurl" value="${i}"${i === sel ? ' checked' : ''}>
+            <span><code class="path">${esc(u.url)}</code><br><span>${esc(u.label)}</span></span></label>`).join('')
+            : '<div>Verkkoyhteyttä ei löytynyt.</div>'}
+          <div style="margin:12px 0 4px">Kirjautumiskoodi:</div>
+          <div class="code-big">${esc(r.code)}</div>
+          <div style="margin-top:6px">${r.devices} laitetta kirjautuneena ·
+            <a href="#" data-remote="reset">Vaihda koodi ja kirjaa kaikki ulos</a></div>
+        </div>
+        <div class="qr" id="qr" title="Skannaa puhelimen kameralla – kirjautuu automaattisesti"></div>
+      </div>
+      <p style="margin:10px 0 0">Vinkki: avaa sivu Safarissa ja valitse <b>Jaa → Lisää Koti-valikkoon</b>, niin Line4r toimii kuin oma appi.
+        Kodin ulkopuolelta yhteys toimii <a href="https://tailscale.com" target="_blank" rel="noopener">Tailscalella</a> (asenna Maciin ja puhelimeen). Macin pitää olla hereillä.</p>`}`;
+  $('#remote-on', el)?.addEventListener('change', async (e) => {
+    try {
+      await api('POST', '/api/remote', { enabled: e.target.checked });
+      await new Promise((res) => setTimeout(res, 400));
+      drawRemote(el);
+    } catch (err) { toast(err.message, { error: true }); }
+  });
+  $$('input[name="rurl"]', el).forEach((i) => i.addEventListener('change', () => { store.set('remoteUrl', Number(i.value)); drawRemote(el); }));
+  $('[data-remote="reset"]', el)?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!confirm('Luodaanko uusi koodi? Kaikki muut laitteet kirjataan ulos.')) return;
+    await api('POST', '/api/remote/reset', {});
+    drawRemote(el);
+  });
+  if (url) drawQr($('#qr', el), `${url}/?code=${encodeURIComponent(r.code)}`);
+}
+
+// QR-koodi: kirjasto ladataan tarvittaessa (vain Macin asetuksissa)
+let qrLib;
+function drawQr(el, text) {
+  if (!el) return;
+  const paint = () => {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  };
+  if (window.qrcode) return paint();
+  qrLib = qrLib || new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = '/vendor/qrcode.js';
+    sc.onload = resolve;
+    sc.onerror = reject;
+    document.head.appendChild(sc);
+  });
+  qrLib.then(paint, () => { el.innerHTML = '<span class="muted small">QR-koodia ei voitu näyttää – kirjoita osoite ja koodi käsin.</span>'; qrLib = null; });
 }
 
 // ------------------------------------------------------------ komentopaletti
@@ -1289,15 +1398,16 @@ document.addEventListener('click', async (e) => {
   const act = t.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;
-    if (a === 'new-issue') { e.stopPropagation(); return newIssueModal({ status: act.dataset.status }); }
-    if (a === 'new-project') return newProjectModal();
+    if (a === 'new-issue') { e.stopPropagation(); setDrawer(false); return newIssueModal({ status: act.dataset.status }); }
+    if (a === 'new-project') { setDrawer(false); return newProjectModal(); }
     if (a === 'edit-project') return newProjectModal(project(act.dataset.id));
     if (a === 'project-status') {
       const p = project(S.route.projectId);
       return openMenu(act, { filterable: false, items: PROJECT_STATUSES.map((s) => ({ id: s.id, label: s.name, checked: p.status === s.id })), onSelect: (it) => mutate('PATCH', `/api/projects/${p.id}`, { status: it.id }) });
     }
-    if (a === 'palette') return openPalette();
-    if (a === 'settings') return settingsModal();
+    if (a === 'drawer') return setDrawer(!document.body.classList.contains('drawer-open'));
+    if (a === 'palette') { setDrawer(false); return openPalette(); }
+    if (a === 'settings') { setDrawer(false); return settingsModal(); }
     if (a === 'theme') return toggleTheme();
     if (a === 'close-panel') return closePanel();
     if (a === 'delete-issue') return deleteIssue(S.selectedId);
@@ -1398,9 +1508,16 @@ window.addEventListener('focus', async () => {
 
 // ============================================================ käynnistys
 (async function boot() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('code')) {
+    const code = params.get('code');
+    history.replaceState(null, '', location.pathname + location.hash);
+    try { await login(code); } catch (e) { return showLogin(e.message); }
+  }
   try {
     await refresh();
   } catch (e) {
+    if ($('#login')) return;
     document.body.innerHTML = `<div class="empty"><div class="big">⚠️</div>Palvelimeen ei saada yhteyttä.<div class="small">Käynnistä se komennolla <code>npm start</code></div></div>`;
     return;
   }

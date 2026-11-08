@@ -4,6 +4,24 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const assert = require('assert');
+const http = require('http');
+
+// Pyyntö vieraalla Host-otsakkeella = "muu laite" palvelimen näkökulmasta
+function remote(method, url, { body, cookie } = {}) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const req = http.request({ host: '127.0.0.1', port: PORT, method, path: url, headers: {
+      Host: 'puhelin.example:' + PORT, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}),
+    } }, (res) => {
+      let buf = '';
+      res.on('data', (c) => (buf += c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, json: JSON.parse(buf || '{}') }));
+    });
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'line4r-test-'));
 const PORT = 4799;
@@ -47,6 +65,33 @@ const call = async (method, url, body) => {
     await new Promise((r) => setTimeout(r, 300));
     const disk = JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'));
     assert.ok(disk.projects.some((x) => x.key === 'POD'), 'data tallentuu levylle');
+
+    // --- etäkäyttö ja kirjautuminen
+    assert.strictEqual((await call('GET', '/api/state')).isLocal, true);
+    assert.strictEqual((await remote('GET', '/api/state')).status, 401, 'muu laite ilman kirjautumista estetään');
+    assert.strictEqual((await remote('POST', '/api/login', { body: { code: 'VAARA-KOODI' } })).status, 401);
+    const cfg = await call('GET', '/api/remote');
+    assert.match(cfg.code, /^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    assert.strictEqual(cfg.enabled, false);
+    const ok = await remote('POST', '/api/login', { body: { code: cfg.code.toLowerCase().replace('-', ' ') } });
+    assert.strictEqual(ok.status, 200);
+    const cookie = ok.headers['set-cookie'][0].split(';')[0];
+    const st = await remote('GET', '/api/state', { cookie });
+    assert.strictEqual(st.status, 200);
+    assert.strictEqual(st.json.isLocal, false);
+    assert.strictEqual((await remote('GET', '/api/remote', { cookie })).status, 403, 'koodia ei näytetä muille laitteille');
+    assert.strictEqual((await remote('PATCH', `/api/docs/${d.id}`, { cookie, body: { title: 'Puhelimelta' } })).status, 200);
+    for (let i = 0; i < 10; i++) await remote('POST', '/api/login', { body: { code: 'x' } });
+    assert.strictEqual((await remote('POST', '/api/login', { body: { code: cfg.code } })).status, 429, 'raaka voima estetään');
+    await call('POST', '/api/remote/reset', {});
+    assert.strictEqual((await remote('GET', '/api/state', { cookie })).status, 401, 'reset kirjaa laitteet ulos');
+    await call('POST', '/api/remote', { enabled: true });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.strictEqual((await call('GET', '/api/remote')).enabled, true, 'palvelin vastaa uudelleenkäynnistyksen jälkeen');
+    await call('POST', '/api/remote', { enabled: false });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.strictEqual((await call('GET', '/api/health')).ok, true);
+
     console.log('✅ Kaikki testit läpi');
   } catch (e) {
     console.error('❌', e);

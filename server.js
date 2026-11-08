@@ -7,9 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 
 const PORT = Number(process.env.LINE4R_PORT || 4747);
-const HOST = process.env.LINE4R_HOST || '127.0.0.1';
+const HOST_OVERRIDE = process.env.LINE4R_HOST || null;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 function defaultDataDir() {
@@ -23,6 +24,7 @@ function defaultDataDir() {
 const DATA_DIR = defaultDataDir();
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
 const STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled'];
 const PROJECT_STATUSES = ['planned', 'active', 'paused', 'completed'];
@@ -238,6 +240,86 @@ function sanitizeKey(key) {
   return String(key || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
 
+// ---------------------------------------------------------------- etäkäyttö (puhelin yms.)
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ei sekoittuvia merkkejä (0/O, 1/I)
+function newCode() {
+  const bytes = crypto.randomBytes(10);
+  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+  return chars.slice(0, 5) + '-' + chars.slice(5);
+}
+const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+let config;
+function loadConfig() {
+  try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { config = {}; }
+  if (typeof config.remote !== 'boolean') config.remote = false;
+  if (!config.code) config.code = newCode();
+  if (!Array.isArray(config.sessions)) config.sessions = [];
+  saveConfig();
+}
+function saveConfig() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), { mode: 0o600 });
+}
+const listenHost = () => HOST_OVERRIDE || (config.remote ? '0.0.0.0' : '127.0.0.1');
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+function isLocalRequest(req) {
+  const host = (req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  return LOOPBACK.has(req.socket.remoteAddress) && ['localhost', '127.0.0.1', '::1'].includes(host);
+}
+function parseCookies(req) {
+  return Object.fromEntries(String(req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((x) => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+}
+function hasSession(req) {
+  const t = parseCookies(req).line4r_session;
+  return !!t && config.sessions.some((s) => s.hash === sha(t));
+}
+
+// Kirjautumisyritysten rajoitus (raa'an voiman esto)
+const attempts = new Map();
+function tooManyAttempts(ip) {
+  const nowMs = Date.now();
+  const list = (attempts.get(ip) || []).filter((t) => nowMs - t < 15 * 60 * 1000);
+  attempts.set(ip, list);
+  return list.length >= 10;
+}
+
+function addressInfo() {
+  const urls = [];
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    for (const a of addrs || []) {
+      if (a.family !== 'IPv4' || a.internal) continue;
+      const [x, y] = a.address.split('.').map(Number);
+      const tailscale = x === 100 && y >= 64 && y <= 127;
+      urls.push({ url: `http://${a.address}:${PORT}`, label: tailscale ? 'Tailscale' : `Lähiverkko (${name})` });
+    }
+  }
+  return urls;
+}
+function run(cmd, args) {
+  return new Promise((resolve) => execFile(cmd, args, { timeout: 1500 }, (err, out) => resolve(err ? '' : String(out).trim())));
+}
+async function namedUrls() {
+  const out = [];
+  if (process.platform === 'darwin') {
+    const local = await run('scutil', ['--get', 'LocalHostName']);
+    if (local) out.push({ url: `http://${local}.local:${PORT}`, label: 'Lähiverkko (Bonjour)' });
+    for (const bin of ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale']) {
+      const json = await run(bin, ['status', '--json']);
+      if (!json) continue;
+      try {
+        const dns = JSON.parse(json).Self?.DNSName?.replace(/\.$/, '');
+        if (dns) out.push({ url: `http://${dns}:${PORT}`, label: 'Tailscale (MagicDNS)' });
+      } catch {}
+      break;
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- http
 
 async function readBody(req) {
@@ -261,14 +343,14 @@ function send(res, status, body) {
 }
 
 const routes = [];
-const route = (method, pattern, handler) => {
+const route = (method, pattern, handler, opts = {}) => {
   const keys = [];
   const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, re, keys, handler });
+  routes.push({ method, re, keys, handler, ...opts });
 };
 
-route('GET', '/api/health', () => ({ ok: true, app: 'line4r' }));
-route('GET', '/api/state', () => ({ ...db, dataFile: DATA_FILE }));
+route('GET', '/api/health', () => ({ ok: true, app: 'line4r' }), { public: true });
+route('GET', '/api/state', (_, __, req) => ({ ...db, dataFile: DATA_FILE, isLocal: isLocalRequest(req) }));
 
 // projektit
 route('POST', '/api/projects', (_, b) => {
@@ -369,6 +451,43 @@ route('DELETE', '/api/docs/:id', (p) => {
   return { ok: true };
 });
 
+// kirjautuminen ja etäkäyttö
+route('POST', '/api/login', (_, b, req, res) => {
+  const ip = req.socket.remoteAddress;
+  if (tooManyAttempts(ip)) throw new HttpError(429, 'Liian monta yritystä. Odota 15 minuuttia.');
+  if (normCode(b.code) !== normCode(config.code)) {
+    attempts.get(ip).push(Date.now());
+    throw new HttpError(401, 'Väärä koodi');
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  config.sessions.push({ hash: sha(token), createdAt: now(), agent: String(req.headers['user-agent'] || '').slice(0, 160) });
+  saveConfig();
+  res.setHeader('Set-Cookie', `line4r_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 400}`);
+  return { ok: true };
+}, { public: true });
+route('GET', '/api/remote', async () => ({
+  enabled: config.remote,
+  forced: !!HOST_OVERRIDE,
+  code: config.code,
+  devices: config.sessions.length,
+  urls: config.remote || HOST_OVERRIDE ? [...(await namedUrls()), ...addressInfo()] : [],
+}), { localOnly: true });
+route('POST', '/api/remote', (_, b, req, res) => {
+  const enabled = !!b.enabled;
+  if (enabled !== config.remote) {
+    config.remote = enabled;
+    saveConfig();
+    res.on('finish', () => relisten());
+  }
+  return { ok: true, enabled };
+}, { localOnly: true });
+route('POST', '/api/remote/reset', () => {
+  config.code = newCode();
+  config.sessions = [];
+  saveConfig();
+  return { ok: true, code: config.code };
+}, { localOnly: true });
+
 // tuonti / vienti
 route('GET', '/api/export', () => db);
 route('POST', '/api/import', (_, b) => {
@@ -408,9 +527,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res);
 
-  // Estä muiden sivustojen pyynnöt paikalliseen API:in (CSRF / DNS rebinding)
-  const host = (req.headers.host || '').split(':')[0];
-  if (!['127.0.0.1', 'localhost', HOST].includes(host)) return send(res, 403, { error: 'Kielletty host' });
+  // Pääsy: Macilta itseltään (loopback + localhost-host) aina; muualta vain kirjautuneena.
+  // Host-tarkistus estää DNS rebinding -hyökkäykset, JSON-vaatimus CSRF:n.
+  const local = isLocalRequest(req);
   if (req.method !== 'GET' && !String(req.headers['content-type'] || '').startsWith('application/json')) {
     return send(res, 415, { error: 'Content-Type: application/json vaaditaan' });
   }
@@ -419,11 +538,13 @@ const server = http.createServer(async (req, res) => {
     if (r.method !== req.method) continue;
     const m = url.pathname.match(r.re);
     if (!m) continue;
+    if (r.localOnly && !local) return send(res, 403, { error: 'Sallittu vain Macilla' });
+    if (!local && !r.public && !hasSession(req)) return send(res, 401, { error: 'Kirjautuminen vaaditaan', login: true });
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
     try {
       const body = req.method === 'GET' ? {} : await readBody(req);
-      const result = await r.handler(params, body);
-      if (req.method !== 'GET') scheduleSave();
+      const result = await r.handler(params, body, req, res);
+      if (req.method !== 'GET' && !r.public && !r.localOnly) scheduleSave();
       return send(res, 200, result);
     } catch (e) {
       if (!(e instanceof HttpError)) console.error(e);
@@ -433,11 +554,21 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { error: 'Tuntematon reitti' });
 });
 
+function listen() {
+  const host = listenHost();
+  server.listen(PORT, host, () => {
+    console.log(`Line4r käynnissä: http://localhost:${PORT}` + (host === '127.0.0.1' ? ' (vain tämä kone)' : ` (myös muut laitteet, ${host})`));
+  });
+}
+function relisten() {
+  server.close(() => listen());
+  server.closeAllConnections();
+}
+
 load();
-server.listen(PORT, HOST, () => {
-  console.log(`Line4r käynnissä: http://localhost:${PORT}`);
-  console.log(`Data: ${DATA_FILE}`);
-});
+loadConfig();
+console.log(`Data: ${DATA_FILE}`);
+listen();
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => { flush(); process.exit(0); });
