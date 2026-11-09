@@ -1,0 +1,38 @@
+name: Paja
+options:
+  bundleIdPrefix: com.paja
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  Line4rKit:
+    path: ../Line4rKit
+targets:
+  Paja:
+    type: application
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Paja
+    dependencies:
+      - package: Line4rKit
+        product: Line4rCore
+    settings:
+      base:
+        PRODUCT_NAME: Paja
+        PRODUCT_BUNDLE_IDENTIFIER: com.paja.app
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Paja
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        # Ad hoc -allekirjoitus, ei tiimiä eikä sandboxia (data on ~/Library/Application Support/…).
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+    scheme: {}
