@@ -1,0 +1,113 @@
+import PajaCore
+import SwiftUI
+
+/// Alueen Docs-kohde: dokumenttilista ja siitä avattava dokumentti.
+struct AreaDocsScreen: View {
+    var areaId: String
+
+    @Environment(AppModel.self) private var model
+    @State private var docs: [Doc]?
+    @State private var error: String?
+    @State private var openDoc: Doc?
+
+    private var areaName: String { model.areasById[areaId]?.name ?? "" }
+
+    var body: some View {
+        if let doc = openDoc {
+            DocView(docId: doc.id, initial: doc, crumbs: ["Paja", areaName, "Docs"], backTitle: "Docs") {
+                openDoc = nil
+            }
+        } else {
+            VStack(spacing: 0) {
+                PanelHeader(crumbs: ["Paja", areaName], title: "Docs")
+                TitlebarClearance()
+                content
+            }
+            .task(id: ProjectLoadKey(scope: areaId, revision: model.revision)) {
+                let areaId = areaId
+                switch await model.store.loadInBackground({ try $0.docs(areaId: areaId) }) {
+                case .success(let value): docs = value; error = nil
+                case .failure(let failure): error = "\(failure)"
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let docs {
+            if docs.isEmpty {
+                EmptyListView(title: "Ei dokumentteja", systemImage: "doc.text")
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(docs) { doc in DocRow(doc: doc) { openDoc = doc } }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                }
+                .scrollContentBackground(.hidden)
+            }
+        } else if let error {
+            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+        } else {
+            Color.clear
+        }
+    }
+}
+
+/// Dokumentti luettavana: otsikko, muokkauspäivä ja sisältö Markdownina kapeassa sarakkeessa.
+/// Ladataan uudelleen, kun tietokanta muuttuu (esim. Claude päivittää dokumentin).
+struct DocView: View {
+    var docId: String
+    var initial: Doc
+    var crumbs: [String]
+    var backTitle: String
+    var onBack: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @State private var doc: Doc?
+
+    var body: some View {
+        let doc = doc ?? initial
+        VStack(spacing: 0) {
+            DetailHeader(crumbs: crumbs, title: doc.title.isEmpty ? "(nimetön)" : doc.title,
+                         backTitle: backTitle, onBack: onBack)
+            TitlebarClearance()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(doc.title.isEmpty ? "(nimetön)" : doc.title)
+                        .font(.system(size: 24, weight: .semibold))
+                        .tracking(-0.4)
+                        .textSelection(.enabled)
+                        .padding(.bottom, 6)
+                    if let updated = ShortDate.format(doc.updatedAt) {
+                        Text("Päivitetty \(updated)")
+                            .font(Theme.smallFont.monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                            .padding(.bottom, 22)
+                    }
+                    if doc.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("Tyhjä dokumentti.").font(Theme.rowFont).foregroundStyle(.tertiary)
+                    } else {
+                        MarkdownView(markdown: doc.body)
+                    }
+                }
+                .padding(.horizontal, 36)
+                .padding(.top, 20)
+                .padding(.bottom, 48)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .task(id: model.revision) {
+            let id = docId
+            switch await model.store.loadInBackground({ try $0.doc(id: id) }) {
+            case .success(let value):
+                if value.archivedAt != nil { onBack() } else { self.doc = value }
+            case .failure(let failure):
+                if case StoreError.notFound = failure { onBack() }
+            }
+        }
+    }
+}

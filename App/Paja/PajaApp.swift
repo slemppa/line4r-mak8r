@@ -65,6 +65,27 @@ struct DetailView: View {
     var item: SidebarItem
 
     var body: some View {
+        switch item {
+        // Projektinäkymillä on oma otsikkopalkki (takaisin-painike avatussa projektissa).
+        case .projects, .areaProjects, .shaping, .areaDocs:
+            VStack(spacing: 0) {
+                switch item {
+                case .areaProjects(let id): ProjectsScreen(areaId: id)
+                case .shaping: ShapingScreen()
+                case .areaDocs(let id): AreaDocsScreen(areaId: id)
+                default: ProjectsScreen(areaId: nil)
+                }
+                if let error = model.loadError {
+                    ErrorBanner(message: error)
+                }
+            }
+            .id(item)
+        default:
+            listContent
+        }
+    }
+
+    private var listContent: some View {
         VStack(spacing: 0) {
             PanelHeader(crumbs: crumbs, title: title)
             if let error = model.loadError {
