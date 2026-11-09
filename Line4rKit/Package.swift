@@ -19,7 +19,12 @@ let package = Package(
         ),
         .testTarget(
             name: "Line4rCoreTests",
-            dependencies: ["Line4rCore"]
+            dependencies: ["Line4rCore"],
+            exclude: ["Fixtures"]
+        ),
+        .testTarget(
+            name: "MCPTests",
+            dependencies: ["line4r-mcp", "Line4rCore"]
         ),
     ],
     swiftLanguageModes: [.v6]
