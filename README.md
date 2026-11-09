@@ -28,6 +28,43 @@ Ilman asennusta: `npm start` ja avaa http://localhost:4747
 
 Poisto: `bash scripts/install-mac-app.sh --uninstall` (data säilyy).
 
+## Clauden kanssa (MCP)
+
+Line4rin mukana tulee MCP-palvelin (`mcp-server.js`), jonka kautta Claude voi lukea ja muokata
+projekteja, issueita ja dokumentteja. Se käynnistää Line4r-palvelimen tarvittaessa itse.
+
+**Claude Desktop** – avaa *Settings → Developer → Edit Config* (tiedosto
+`~/Library/Application Support/Claude/claude_desktop_config.json`) ja lisää:
+
+```json
+{
+  "mcpServers": {
+    "line4r": {
+      "command": "/opt/homebrew/bin/node",
+      "args": ["/Users/SINUN-KÄYTTÄJÄ/line4r/mcp-server.js"]
+    }
+  }
+}
+```
+
+Korvaa polut omillasi: `which node` kertoo Noden polun ja `pwd` Line4r-kansiossa koodin polun.
+Käynnistä Claude Desktop uudelleen. Työkaluvalikossa pitäisi nyt näkyä *line4r*.
+
+**Claude Code** – Line4r-kansiossa:
+
+```bash
+claude mcp add line4r --scope user -- node "$(pwd)/mcp-server.js"
+```
+
+Sitten voit pyytää esimerkiksi: *"Mitä YouTube-projektissa on työn alla?"*, *"Lisää Sisulle issue:
+piirrä talviasu, korkea prioriteetti"* tai *"Merkitse YT-3 valmiiksi ja kommentoi linkki videoon"*.
+
+Työkalut: `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `add_comment`,
+`delete_issue`, `create_project`, `update_project`, `list_labels`, `create_label`, `list_docs`,
+`get_doc`, `save_doc`. Issueihin viitataan tunnuksilla (`YT-12`), ja projekteihin tunnuksella tai nimellä.
+
+Oman koodin tai skriptien käyttöön on suora HTTP-API: katso **[docs/API.md](docs/API.md)**.
+
 ## Puhelimella ja muilla laitteilla
 
 1. Macilla: **Asetukset → Puhelin ja muut laitteet → Salli yhteydet muista laitteista**.
@@ -85,6 +122,7 @@ Oletuksena palvelin kuuntelee vain osoitteessa `127.0.0.1` eikä näy verkkoon; 
 
 ```bash
 npm start   # palvelin
+npm run mcp # MCP-palvelin (stdio)
 npm test    # API-pikatesti väliaikaisella datalla
 ```
 
