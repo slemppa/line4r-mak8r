@@ -1,129 +1,95 @@
-# Line4r
+# Paja
 
-Paikallinen, Linear-tyylinen projektien ja issuiden hallinta Macille.
-Kaikki data pysyy omalla koneella – ei pilveä, ei tiliä, ei riippuvuuksia (pelkkä Node.js).
+Paja on Linear-tyylinen natiivi Mac-sovellus omien projektien hallintaan ja samalla Clauden
+projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
+ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
+pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
 
-Valmiina projektit: **Ihmi**, **Arkimatka**, **Sisu the Hedgehog** ja **YouTube** – lisää omia sivupalkin `+`-napista.
+Rakenne:
 
-## Asennus Macille
+- `App/` – SwiftUI-sovellus (Paja.app), projektitiedosto generoidaan XcodeGenillä (`App/project.yml`)
+- `PajaKit/` – Swift-paketti: `PajaCore` (tietokanta, mallit, kyselyt, vanhan datan tuonti) ja
+  `paja-mcp` (MCP-palvelin stdio-yhteydellä)
+- `scripts/build-native.sh` – rakentaa sovelluksen ja MCP-binäärin
+- `legacy/` – vanha Node-versio (Line4r), ks. alla
 
-```bash
-# 1. Node.js (jos ei vielä ole)
-brew install node
+## Rakentaminen
 
-# 2. Hae koodi
-git clone https://github.com/slemppa/line4r-mak8r.git ~/line4r
-cd ~/line4r
-
-# 3. Tee siitä Mac-sovellus (~/Applications/Line4r.app)
-npm run install-app
-#   tai: bash scripts/install-mac-app.sh --autostart   (palvelin käynnistyy kirjautuessa)
-```
-
-Avaa sen jälkeen **Line4r** Spotlightista (⌘-välilyönti) ja raahaa ikoni Dockiin.
-Sovellus käynnistää palvelimen taustalle ja avaa Line4rin omaan ikkunaansa
-(Chrome/Brave/Edge/Arc app-tilassa, muuten oletusselaimeen – Safarissa voi käyttää *Arkisto → Lisää Dockiin*).
-
-Ilman asennusta: `npm start` ja avaa http://localhost:4747
-
-Poisto: `bash scripts/install-mac-app.sh --uninstall` (data säilyy).
-
-## Clauden kanssa (MCP)
-
-Line4rin mukana tulee MCP-palvelin (`mcp-server.js`), jonka kautta Claude voi lukea ja muokata
-projekteja, issueita ja dokumentteja. Se käynnistää Line4r-palvelimen tarvittaessa itse.
-
-**Claude Desktop** – avaa *Settings → Developer → Edit Config* (tiedosto
-`~/Library/Application Support/Claude/claude_desktop_config.json`) ja lisää:
-
-```json
-{
-  "mcpServers": {
-    "line4r": {
-      "command": "/opt/homebrew/bin/node",
-      "args": ["/Users/SINUN-KÄYTTÄJÄ/line4r/mcp-server.js"]
-    }
-  }
-}
-```
-
-Korvaa polut omillasi: `which node` kertoo Noden polun ja `pwd` Line4r-kansiossa koodin polun.
-Käynnistä Claude Desktop uudelleen. Työkaluvalikossa pitäisi nyt näkyä *line4r*.
-
-**Claude Code** – Line4r-kansiossa:
+Vaatii Xcoden ja XcodeGenin (`brew install xcodegen`).
 
 ```bash
-claude mcp add line4r --scope user -- node "$(pwd)/mcp-server.js"
+bash scripts/build-native.sh               # rakenna ja asenna ~/Applications/Paja.app
+bash scripts/build-native.sh --no-install  # vain rakenna (App/build/Build/Products/Release/Paja.app)
 ```
 
-Sitten voit pyytää esimerkiksi: *"Mitä YouTube-projektissa on työn alla?"*, *"Lisää Sisulle issue:
-piirrä talviasu, korkea prioriteetti"* tai *"Merkitse YT-3 valmiiksi ja kommentoi linkki videoon"*.
+Skripti rakentaa `paja-mcp`:n release-tilassa, generoi Xcode-projektin, rakentaa sovelluksen,
+kopioi MCP-binäärin polkuun `Paja.app/Contents/MacOS/paja-mcp` ja allekirjoittaa paketin ad hoc.
+Jos `~/Applications/Paja.app` on jonkin muun sovelluksen paketti, se siirretään talteen
+`.bak`-päätteellä eikä sitä poisteta.
 
-Työkalut: `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `add_comment`,
-`delete_issue`, `create_project`, `update_project`, `list_labels`, `create_label`, `list_docs`,
-`get_doc`, `save_doc`. Issueihin viitataan tunnuksilla (`YT-12`), ja projekteihin tunnuksella tai nimellä.
+Testit:
 
-Oman koodin tai skriptien käyttöön on suora HTTP-API: katso **[docs/API.md](docs/API.md)**.
+```bash
+cd PajaKit && swift test
+```
 
-## Puhelimella ja muilla laitteilla
+## Data
 
-1. Macilla: **Asetukset → Puhelin ja muut laitteet → Salli yhteydet muista laitteista**.
-2. Skannaa QR-koodi puhelimen kameralla (tai avaa näytetty osoite ja syötä koodi). Kirjautuminen tarvitaan vain kerran laitetta kohden.
-3. iPhonella: Safari → **Jaa → Lisää Koti-valikkoon**, niin Line4r aukeaa kuin oma sovellus.
+- Tietokanta: `~/Library/Application Support/Paja/paja.sqlite`
+- Ympäristömuuttuja `PAJA_DB` vaihtaa kannan polun (kehitys ja testit).
+- Vanhan Node-version data (`~/Library/Application Support/Line4r/data.json`) tuodaan kerran,
+  kun oletuskanta avataan ensimmäisen kerran. Tuonti merkitään kantaan (`meta.legacyImported`),
+  joten sitä ei ajeta uudelleen. Alkuperäistä tiedostoa ei muuteta, eikä tuontia tehdä
+  `PAJA_DB`:llä avattuihin kantoihin.
 
-- Kotiverkossa toimii suoraan (sama Wi-Fi). Kodin ulkopuolelta: asenna [Tailscale](https://tailscale.com) Maciin ja puhelimeen – osoite näkyy asetuksissa automaattisesti.
-- Data pysyy Macilla; puhelin on vain ikkuna siihen. **Macin pitää olla päällä ja hereillä** (Järjestelmäasetukset → Akku / Energia → estä automaattinen nukkuminen) ja palvelimen käynnissä – suositus: `bash scripts/install-mac-app.sh --autostart`.
-- Ensimmäisellä kerralla macOS voi kysyä, sallitaanko Node.js:lle saapuvat yhteydet – valitse *Salli*.
-- Mac itse ei tarvitse koodia. Muut laitteet tarvitsevat; kirjautumisyrityksiä rajoitetaan. *Vaihda koodi ja kirjaa kaikki ulos* -linkki mitätöi kaikki laitteet.
-- Yhteys on salaamaton HTTP – kotiverkossa ja Tailscalessa (joka salaa liikenteen itse) tämä on ok, mutta älä avaa porttia julkiseen internetiin.
+Sovellus ja MCP-palvelin käyttävät samaa kantaa. MCP:n tekemät muutokset näkyvät avoimessa
+sovelluksessa heti.
 
-## Ominaisuudet
+## Claude (MCP)
 
-- **Issuet**: tila (Backlog → Tehtävä → Työn alla → Tarkistuksessa → Valmis / Peruttu), prioriteetti, tunnisteet, eräpäivä, arvio, alaissuet, kommentit ja muutoshistoria
-- **Tunnisteet** muotoa `YT-12`, `SISU-3` projektin tunnuksen mukaan
-- **Lista- ja taulunäkymä** – taulussa kortteja raahataan tilasta toiseen
-- **Näkymät**: Kaikki issuet, Aktiiviset, Backlog ja projektikohtaiset
-- **Projektit**: yleiskatsaus edistymispalkilla, kuvaus, tila ja tavoitepäivä
-- **Dokumentit** projekteittain (markdown) – muistiinpanot, käsikirjoitukset, suunnitelmat
-- **Komentopaletti** `⌘K`: hae issueita, dokumentteja ja projekteja, suorita toimintoja
-- Suodatus tekstillä, prioriteetilla, tunnisteella ja projektilla; järjestys manuaalinen / prioriteetti / päivitetty / luotu / eräpäivä
-- Markdown kuvauksissa ja kommenteissa, klikattavat tehtävälistat `- [ ]`
-- Tumma ja vaalea teema
+```bash
+claude mcp add paja --scope user -- ~/Applications/Paja.app/Contents/MacOS/paja-mcp
+claude mcp list   # paja: Connected
+```
+
+Issueihin viitataan tunnisteilla (`SISU-12`), alueisiin avaimella ja projekteihin nimellä tai id:llä.
+Listat ovat tiiviitä; yksityiskohdat haetaan `get_issue`- ja `get_project`-työkaluilla.
+
+Työkalut:
+
+| Työkalu | Mitä tekee |
+|---|---|
+| `list_areas`, `get_area_overview` | Alueet ja alueen tilannekuva (käynnissä olevat projektit, aktiiviset issuet, viimeisimmät päätökset) |
+| `create_area`, `update_area` | Alueen luonti ja muokkaus |
+| `list_projects`, `get_project` | Projektit tiiviisti; yhden projektin brief, issuet ja päätökset |
+| `create_project`, `update_project`, `save_brief` | Projektin luonti, kenttien päivitys, briefin korvaus markdownilla |
+| `list_issues`, `get_issue` | Issuet tiiviisti; yhden issuen kaikki tiedot |
+| `create_issue`, `update_issue`, `archive_issue` | Issuen luonti, päivitys ja arkistointi (poisto on arkistointi) |
+| `add_comment` | Kommentti issueen tai projektiin; laji `note`, `decision` tai `progress` |
+| `list_labels`, `create_label` | Labelit |
+| `list_cycles`, `create_cycle` | Cyclet (esim. Build A, Build B, Cooldown) |
+| `search` | Tekstihaku issueista ja projekteista |
 
 ## Pikanäppäimet
 
 | Näppäin | Toiminto |
 |---|---|
-| `C` | Uusi issue |
-| `⌘K` | Komentopaletti |
-| `/` | Suodata näkymää |
-| `J` / `K` (tai nuolet) | Liiku listassa |
-| `Enter` | Avaa issue |
-| `S` / `P` / `L` | Tila / prioriteetti / tunnisteet |
-| `1`–`6` | Aseta tila suoraan |
-| `V` | Lista ↔ taulu |
-| `G` sitten `A` / `I` / `B` / `P` | Kaikki / Aktiiviset / Backlog / Projektit |
-| `⌫` | Poista issue |
-| `⌘Enter` | Tallenna / lähetä (uusi issue, kommentti) |
-| `Esc` | Sulje |
+| `⌘K` | Hae ja siirry (numerot `1`–`9` valitsevat rivin, kun hakukenttä on tyhjä) |
+| `C` tai `⌘N` | Uusi issue |
+| `⇧⌘N` | Uusi projekti |
+| `J` / `K` | Liiku issuelistassa |
+| `Enter` | Avaa valittu issue |
+| `S` | Vaihda tila |
+| `P` | Vaihda prioriteetti |
+| `Esc` tai `⌘[` | Takaisin |
+| `⌘Enter` | Tallenna tai lähetä (uusi issue, muokkaus, kommentti) |
 
-## Data ja varmuuskopiot
+Yksikirjaimiset näppäimet toimivat vain, kun tekstikenttä ei ole aktiivinen.
 
-- Data: `~/Library/Application Support/Line4r/data.json`
-- Automaattinen päivittäinen varmuuskopio: `…/Line4r/backups/` (30 viimeisintä)
-- Vienti/tuonti JSON-tiedostona: **Asetukset** (sivupalkin alalaita)
-- Loki: `~/Library/Logs/Line4r.log`
+## legacy/
 
-Ympäristömuuttujat: `LINE4R_PORT` (oletus 4747), `LINE4R_DATA_DIR`.
-
-Oletuksena palvelin kuuntelee vain osoitteessa `127.0.0.1` eikä näy verkkoon; muut laitteet sallitaan asetuksista (tallentuu tiedostoon `config.json`).
-
-## Kehitys
-
-```bash
-npm start   # palvelin
-npm run mcp # MCP-palvelin (stdio)
-npm test    # API-pikatesti väliaikaisella datalla
-```
-
-Rakenne: `server.js` (HTTP + JSON-tallennus + kirjautuminen), `public/` (käyttöliittymä, vanilla JS – ei build-vaihetta), `public/vendor/qrcode.js` ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT).
+`legacy/` sisältää vanhan Node-version (Line4r): HTTP-palvelin (`server.js`), selainkäyttöliittymä
+(`public/`), Node-pohjainen MCP-palvelin (`mcp-server.js`), Mac-käynnistimen asennusskripti
+(`scripts/install-mac-app.sh`), pikatesti (`scripts/smoke-test.js`) ja HTTP-API:n kuvaus
+(`docs/API.md`). Se on säilytetty viitteeksi ja tuonnin lähdemuodon dokumentaatioksi; sitä ei
+enää käytetä eikä kehitetä. Tarvittaessa sen voi ajaa kansiossa `legacy/` komennolla `npm start`.
