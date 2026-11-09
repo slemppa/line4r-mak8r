@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff9e4f"/>
+      <stop offset="0.5" stop-color="#f2622d"/>
+      <stop offset="1" stop-color="#c7321b"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient-1" cx="512" cy="460" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="filter-1" filterUnits="userSpaceOnUse" x="402.429" y="375.953" width="386.865" height="444.774" data-vc-blend="multiply" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="14" result="shadow"/><feFlood flood-color="#7a1a08" flood-opacity="0.3"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="linear-gradient-2" x1="201.248" y1="145.235" x2="251.681" y2="105.833" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff6ee"/>
+      <stop offset="1" stop-color="#efcfb6"/>
+    </linearGradient>
+    <filter id="filter-2" filterUnits="userSpaceOnUse" x="186.667" y="207.939" width="508.197" height="456.808" data-vc-blend="multiply" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dx="0" dy="14" result="shadow"/><feFlood flood-color="#7a1a08" flood-opacity="0.3"/><feComposite in2="shadow" operator="in" result="paint"/><feMerge><feMergeNode in="paint"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="linear-gradient-3" x1="1.545" y1="669.276" x2="102.513" y2="798.51" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f4ddca"/>
+    </linearGradient>
+  </defs>
+  <title>Paja icon v2</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="bg" d="M285 100 L739 100 C841.173 100 924 182.827 924 285 L924 739 C924 841.173 841.173 924 739 924 L285 924 C182.827 924 100 841.173 100 739 L100 285 C100 182.827 182.827 100 285 100 Z" fill="url(#linear-gradient-1)"/>
+    <path id="glow" d="M232 460 C232 305.36 357.36 180 512 180 C666.64 180 792 305.36 792 460 C792 614.64 666.64 740 512 740 C357.36 740 232 614.64 232 460 Z" fill="url(#radial-gradient-1)"/>
+    <g filter="url(#filter-1)">
+      <path id="handle" d="M472.729 440.738 L472.729 440.738 C486.656 429.858 506.766 432.327 517.647 446.254 L724.509 711.025 C735.39 724.952 732.92 745.062 718.994 755.943 L718.994 755.943 C705.067 766.823 684.957 764.354 674.076 750.428 L467.214 485.656 C456.333 471.729 458.802 451.619 472.729 440.738 Z" fill="url(#linear-gradient-2)"/>
+    </g>
+    <g filter="url(#filter-2)">
+      <path id="head" d="M255.284 471.033 L330.933 411.929 C340.389 404.541 348.811 405.576 358.12 410.993 L553.941 278.305 C584.157 258.505 605.655 263.282 624.125 286.923 C642.595 310.563 642.029 332.578 615.507 357.106 L439.387 515.01 C442.392 525.353 441.358 533.775 431.902 541.163 L356.253 600.267 C343.645 610.117 332.415 608.738 322.565 596.13 L251.148 504.721 C241.297 492.113 242.676 480.884 255.284 471.033 Z" fill="url(#linear-gradient-3)"/>
+    </g>
+    <path id="spark1" d="M255 640 L205 690" fill="none" stroke="#ffe6a8" stroke-width="22" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path id="spark2" d="M300 680 L290 750" fill="none" stroke="#ffe6a8" stroke-width="22" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path id="spark3" d="M215 585 L150 600" fill="none" stroke="#ffe6a8" stroke-width="22" stroke-linecap="round" stroke-miterlimit="10"/>
+  </g>
+</svg>
