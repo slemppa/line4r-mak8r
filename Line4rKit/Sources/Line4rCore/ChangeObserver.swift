@@ -14,6 +14,8 @@ public final class ChangeObserver: @unchecked Sendable {
     private let store: Store
     private let onChange: @Sendable () -> Void
     private let queue = DispatchQueue(label: "com.line4r.ChangeObserver")
+    /// Merkitsee `queue`n, jotta `stop()` tunnistaa kutsun omalta jonoltaan (esim. `onChange`sta).
+    private let queueKey = DispatchSpecificKey<Void>()
 
     // Seuraavia käytetään vain `queue`lla.
     private var token: Int32 = NOTIFY_TOKEN_INVALID
@@ -31,6 +33,7 @@ public final class ChangeObserver: @unchecked Sendable {
          onChange: @escaping @Sendable () -> Void) {
         self.store = store
         self.onChange = onChange
+        queue.setSpecific(key: queueKey, value: ())
         queue.sync {
             lastDataVersion = currentDataVersion()
 
@@ -51,9 +54,14 @@ public final class ChangeObserver: @unchecked Sendable {
 
     deinit { stopOnQueue() }
 
-    /// Lopettaa kuuntelun. Tämän jälkeen `onChange`a ei enää kutsuta. Voi kutsua useasti.
+    /// Lopettaa kuuntelun. Tämän jälkeen `onChange`a ei enää kutsuta. Voi kutsua useasti,
+    /// myös `onChange`-callbackin sisältä.
     public func stop() {
-        queue.sync { stopOnQueue() }
+        if DispatchQueue.getSpecific(key: queueKey) != nil {
+            stopOnQueue()
+        } else {
+            queue.sync { stopOnQueue() }
+        }
     }
 
     // MARK: - Jonolla ajettavat

@@ -113,4 +113,62 @@ import Testing
         #expect(updated.dueDate == nil)
         #expect(updated.completedAt != nil)
     }
+
+    @Test func archivedIssueIsHiddenFromIdentifierLookupByDefault() throws {
+        let issue = try store.createIssue(areaId: sisu.id, title: "Vanha", by: .sami)
+        try store.archiveIssue(issue.id, by: .sami)
+        #expect(throws: StoreError.notFound("Issueta SISU-1 ei löydy")) {
+            _ = try store.issue(identifier: "SISU-1")
+        }
+        let found = try store.issue(identifier: "sisu-1", includeArchived: true)
+        #expect(found.id == issue.id)
+        #expect(found.archivedAt != nil)
+    }
+
+    @Test func archivedParentIsRejected() throws {
+        let parent = try store.createIssue(areaId: sisu.id, title: "Ylä", by: .sami)
+        try store.archiveIssue(parent.id, by: .sami)
+        #expect(throws: StoreError.self) {
+            _ = try store.createIssue(areaId: sisu.id, title: "Ala", parentId: parent.id, by: .sami)
+        }
+        let child = try store.createIssue(areaId: sisu.id, title: "Ala", by: .sami)
+        var patch = IssuePatch()
+        patch.parentId = .some(parent.id)
+        #expect(throws: StoreError.self) {
+            _ = try store.updateIssue(child.id, patch: patch, by: .sami)
+        }
+    }
+
+    @Test func archivedProjectIsRejected() throws {
+        let project = try store.createProject(areaId: sisu.id, name: "Vanha", by: .sami)
+        try store.write { db in
+            try db.execute("UPDATE projects SET archivedAt = ? WHERE id = ?", [.text(Store.now()), .text(project.id)])
+        }
+        #expect(throws: StoreError.self) {
+            _ = try store.createIssue(areaId: sisu.id, title: "X", projectId: project.id, by: .sami)
+        }
+        let issue = try store.createIssue(areaId: sisu.id, title: "Y", by: .sami)
+        var patch = IssuePatch()
+        patch.projectId = .some(project.id)
+        #expect(throws: StoreError.self) {
+            _ = try store.updateIssue(issue.id, patch: patch, by: .sami)
+        }
+    }
+
+    @Test func unchangedArchivedRelationDoesNotBlockOtherEdits() throws {
+        let project = try store.createProject(areaId: sisu.id, name: "Vanha", by: .sami)
+        let parent = try store.createIssue(areaId: sisu.id, title: "Ylä", by: .sami)
+        let issue = try store.createIssue(areaId: sisu.id, title: "Ala", projectId: project.id,
+                                          parentId: parent.id, by: .sami)
+        try store.archiveIssue(parent.id, by: .sami)
+        try store.write { db in
+            try db.execute("UPDATE projects SET archivedAt = ? WHERE id = ?", [.text(Store.now()), .text(project.id)])
+        }
+        var patch = IssuePatch()
+        patch.title = "Ala 2"
+        patch.projectId = .some(project.id)
+        patch.parentId = .some(parent.id)
+        let updated = try store.updateIssue(issue.id, patch: patch, by: .sami)
+        #expect(updated.title == "Ala 2")
+    }
 }

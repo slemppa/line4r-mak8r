@@ -119,7 +119,11 @@ extension Store {
         return try write { db in
             let target: String
             if let issueId {
-                target = try Store.fetchIssue(db, id: issueId).identifier
+                let issue = try Store.fetchIssue(db, id: issueId)
+                guard issue.archivedAt == nil else {
+                    throw StoreError.invalid("Issue \(issue.identifier) on arkistoitu, eikä sitä voi kommentoida")
+                }
+                target = issue.identifier
             } else {
                 target = "projektia " + (try Store.fetchProject(db, id: projectId!).name)
             }
@@ -265,7 +269,8 @@ extension Store {
 
 extension Store {
     /// Luo (`id == nil`) tai päivittää dokumentin. Uusi dokumentti tarvitsee alueen tai projektin;
-    /// pelkällä projektilla alue täydennetään projektista. Päivityksessä `nil`-vanhemmat säilyvät.
+    /// pelkällä projektilla alue täydennetään projektista. Päivityksessä `nil`-vanhemmat säilyvät;
+    /// pelkkä `areaId` säilyttää projektin, jos alue ei muutu, ja muuten irrottaa dokumentin projektista.
     @discardableResult
     public func saveDoc(id: String?, areaId: String?, projectId: String?, title: String, body: String,
                         by actor: Actor) throws -> Doc {
@@ -285,9 +290,12 @@ extension Store {
 
             if let id {
                 var doc = try Store.fetchDoc(db, id: id)
-                if areaId != nil || projectId != nil {
+                if projectId != nil {
                     doc.areaId = areaId
                     doc.projectId = projectId
+                } else if let areaId, areaId != doc.areaId {
+                    doc.areaId = areaId
+                    doc.projectId = nil
                 }
                 doc.title = title
                 doc.body = body

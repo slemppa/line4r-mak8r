@@ -31,6 +31,14 @@ import Testing
         #expect(Brief.readiness(md) == (filled: 2, total: 7))
     }
 
+    @Test func crlfBriefIsParsed() {
+        let md = "## Ongelma\r\nSiilit eksyvät.\r\nToinen rivi.\r\n\r\n## Valmis kun\r\nKartta toimii.\r\n"
+        let parsed = Brief.parse(md)
+        #expect(parsed["Ongelma"] == "Siilit eksyvät.\nToinen rivi.")
+        #expect(parsed["Valmis kun"] == "Kartta toimii.")
+        #expect(Brief.readiness(md) == (filled: 2, total: 7))
+    }
+
     @Test func headingsMatchTrimmedAndCaseInsensitive() {
         let md = "##   ongelma  \nA\n## VALMIS KUN\nB"
         let parsed = Brief.parse(md)

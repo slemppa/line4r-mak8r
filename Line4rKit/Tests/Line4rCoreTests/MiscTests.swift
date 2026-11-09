@@ -13,7 +13,7 @@ import Testing
 
     private func activitySummaries(_ store: Store, entityType: String) throws -> [(actor: String, summary: String)] {
         try store.read { db in
-            try db.query("SELECT actor, summary FROM activity WHERE entityType = ? ORDER BY createdAt",
+            try db.query("SELECT actor, summary FROM activity WHERE entityType = ? ORDER BY createdAt, rowid",
                          [.text(entityType)])
                 .map { (($0["actor"] as String?) ?? "", ($0["summary"] as String?) ?? "") }
         }
@@ -43,6 +43,15 @@ import Testing
         #expect(throws: StoreError.notFound("Issueta nope ei löydy")) {
             try store.addComment(issueId: "nope", projectId: nil, body: "x", kind: .note, by: .sami)
         }
+    }
+
+    @Test func commentOnArchivedIssueIsRejected() throws {
+        let (store, _, issue, _) = try makeStore()
+        try store.archiveIssue(issue.id, by: .sami)
+        #expect(throws: StoreError.self) {
+            try store.addComment(issueId: issue.id, projectId: nil, body: "x", kind: .note, by: .sami)
+        }
+        #expect(try store.comments(issueId: issue.id).isEmpty)
     }
 
     @Test func emptyCommentIsInvalid() throws {
@@ -146,5 +155,24 @@ import Testing
         #expect(throws: StoreError.notFound("Dokumenttia nope ei löydy")) {
             try store.saveDoc(id: "nope", areaId: area.id, projectId: nil, title: "x", body: "", by: .sami)
         }
+    }
+
+    @Test func updatingDocWithSameAreaKeepsProject() throws {
+        let (store, area, _, project) = try makeStore()
+        let doc = try store.saveDoc(id: nil, areaId: nil, projectId: project.id, title: "Pitch", body: "a", by: .sami)
+        let updated = try store.saveDoc(id: doc.id, areaId: area.id, projectId: nil, title: "Pitch 2", body: "b",
+                                        by: .sami)
+        #expect(updated.projectId == project.id)
+        #expect(try store.doc(id: doc.id).projectId == project.id)
+    }
+
+    @Test func movingDocToOtherAreaClearsProject() throws {
+        let (store, _, _, project) = try makeStore()
+        let other = try store.createArea(name: "Arkimatka", key: "ARK", by: .sami)
+        let doc = try store.saveDoc(id: nil, areaId: nil, projectId: project.id, title: "Pitch", body: "a", by: .sami)
+        let moved = try store.saveDoc(id: doc.id, areaId: other.id, projectId: nil, title: "Pitch", body: "a",
+                                      by: .sami)
+        #expect(moved.areaId == other.id)
+        #expect(moved.projectId == nil)
     }
 }

@@ -61,12 +61,15 @@ private func uniqueNotificationName() -> String { "com.line4r.test.\(UUID().uuid
         let observer = ChangeObserver(store: storeA) { counter.increment() }
         defer { observer.stop() }
 
-        for i in 0..<10 {
-            _ = try storeB.createArea(name: "Alue \(i)", key: "A\(i)", by: .claude)
+        // Yksi uloin write-transaktio: notifikaatio postataan kerran, joten tulos on deterministinen.
+        try storeB.write { _ in
+            for i in 0..<10 {
+                _ = try storeB.createArea(name: "Alue \(i)", key: "A\(i)", by: .claude)
+            }
         }
         #expect(try await waitUntil(timeout: 1) { counter.count > 0 })
         try await Task.sleep(for: .milliseconds(400))
-        // Kymmenen peräkkäistä kirjoitusta kootaan yhteen kutsuun.
+        // Kymmenen kirjoitusta kootaan yhteen kutsuun.
         #expect(counter.count == 1)
     }
 
@@ -83,4 +86,29 @@ private func uniqueNotificationName() -> String { "com.line4r.test.\(UUID().uuid
         try await Task.sleep(for: .milliseconds(500))
         #expect(counter.count == 0)
     }
+
+    @Test(.timeLimit(.minutes(1))) func stopFromCallbackDoesNotDeadlock() async throws {
+        let path = tempDBPath()
+        let name = uniqueNotificationName()
+        let storeA = try Store(path: path, notificationName: name)
+        let storeB = try Store(path: path, notificationName: name)
+        let counter = Counter()
+        let box = ObserverBox()
+        box.observer = ChangeObserver(store: storeA) {
+            box.observer?.stop()
+            counter.increment()
+        }
+        // Ei `defer { stop() }`: rikkinäisellä toteutuksella jono on lukossa ja se jumittaisi koko ajon.
+
+        _ = try storeB.createArea(name: "Sisu", key: "SISU", by: .claude)
+        #expect(try await waitUntil(timeout: 2) { counter.count > 0 })
+        // stop() callbackista lopetti kuuntelun: uusi kirjoitus ei enää kutsu.
+        _ = try storeB.createArea(name: "Ihmi", key: "IHM", by: .claude)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(counter.count == 1)
+    }
+}
+
+private final class ObserverBox: @unchecked Sendable {
+    var observer: ChangeObserver?
 }

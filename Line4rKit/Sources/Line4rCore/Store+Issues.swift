@@ -46,9 +46,13 @@ extension Store {
         let newTitle = try patch.title.map { try Store.nonEmpty($0, "Issuen otsikko") }
         return try write { db in
             var issue = try Store.fetchIssue(db, id: id)
+            // Validoidaan vain muuttuvat viittaukset: jo olemassa oleva (vaikka arkistoitu) projekti
+            // tai yläissue ei estä muita muokkauksia.
+            let newProjectId = (patch.projectId ?? nil).flatMap { $0 == issue.projectId ? nil : $0 }
+            let newParentId = (patch.parentId ?? nil).flatMap { $0 == issue.parentId ? nil : $0 }
             try Store.validateRelations(db, areaId: issue.areaId, issueId: id,
-                                        projectId: patch.projectId ?? nil, cycleId: patch.cycleId ?? nil,
-                                        parentId: patch.parentId ?? nil, labelIds: patch.labelIds ?? [])
+                                        projectId: newProjectId, cycleId: patch.cycleId ?? nil,
+                                        parentId: newParentId, labelIds: patch.labelIds ?? [])
             var changes: [String] = []
             let now = Store.now()
             if let newTitle, newTitle != issue.title {
@@ -113,15 +117,17 @@ extension Store {
         }
     }
 
-    /// Hakee issuen tunnisteella, esim. "SISU-12" tai "sisu-12".
-    public func issue(identifier: String) throws -> Issue {
+    /// Hakee issuen tunnisteella, esim. "SISU-12" tai "sisu-12". Arkistoitu issue löytyy
+    /// vain, kun `includeArchived` on tosi.
+    public func issue(identifier: String, includeArchived: Bool = false) throws -> Issue {
         let normalized = identifier.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let notFound = StoreError.notFound("Issueta \(normalized) ei löydy")
         guard let dash = normalized.lastIndex(of: "-"),
               let number = Int(normalized[normalized.index(after: dash)...]) else { throw notFound }
         let key = String(normalized[..<dash])
         return try read { db in
-            guard let row = try db.query(Store.issueSelect + " WHERE a.key = ? AND i.number = ?",
+            let archived = includeArchived ? "" : " AND i.archivedAt IS NULL"
+            guard let row = try db.query(Store.issueSelect + " WHERE a.key = ? AND i.number = ?" + archived,
                                          [.text(key), .int(number)]).first else { throw notFound }
             return Issue(row: row)
         }
@@ -170,11 +176,15 @@ extension Store {
         }
     }
 
-    /// Tarkistaa, että viitatut kohteet ovat olemassa ja projekti/yläissue ovat samalla alueella.
+    /// Tarkistaa, että viitatut kohteet ovat olemassa, projekti/yläissue ovat samalla alueella
+    /// eivätkä ole arkistoituja.
     static func validateRelations(_ db: Connection, areaId: String, issueId: String?, projectId: String?,
                                   cycleId: String?, parentId: String?, labelIds: [String]) throws {
         if let projectId {
             let project = try fetchProject(db, id: projectId)
+            guard project.archivedAt == nil else {
+                throw StoreError.invalid("Projekti \(project.name) on arkistoitu")
+            }
             guard project.areaId == areaId else {
                 throw StoreError.invalid("Projekti \(project.name) kuuluu eri alueeseen kuin issue")
             }
@@ -185,6 +195,9 @@ extension Store {
         if let parentId {
             guard parentId != issueId else { throw StoreError.invalid("Issue ei voi olla oma yläissuensa") }
             let parent = try fetchIssue(db, id: parentId)
+            guard parent.archivedAt == nil else {
+                throw StoreError.invalid("Yläissue \(parent.identifier) on arkistoitu")
+            }
             guard parent.areaId == areaId else {
                 throw StoreError.invalid("Yläissue \(parent.identifier) kuuluu eri alueeseen")
             }

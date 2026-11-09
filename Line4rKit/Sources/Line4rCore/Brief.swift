@@ -18,8 +18,9 @@ public enum Brief {
         var current: String?   // nil = ei tunnetun osion sisällä
         var inFence = false
 
-        for rawLine in md.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = rawLine.hasSuffix("\r") ? String(rawLine.dropLast()) : String(rawLine)
+        // `\r\n` on Swiftissä yksi Character, joten pelkkä "\n"-split ei katkaisisi CRLF-rivejä.
+        for rawLine in md.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            let line = String(rawLine)
             if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inFence.toggle() }
             if !inFence, line.hasPrefix("## ") {
                 let title = line.dropFirst(3).trimmingCharacters(in: .whitespaces).lowercased()

@@ -38,8 +38,9 @@ public final class Store: @unchecked Sendable {
     /// Ajaa `body`:n `BEGIN IMMEDIATE … COMMIT` -transaktiossa ja postaa onnistuneen
     /// commitin jälkeen muutosilmoituksen. Virhe peruu transaktion.
     ///
-    /// Sisäkkäin (toisen `write`n tai `read`in sisällä) ajetaan `SAVEPOINT`issa: sisemmän
-    /// virhe peruu vain sen omat muutokset, ja ilmoitus postataan vasta uloimman COMMITin jälkeen.
+    /// Sisäkkäin toisen `write`n sisällä ajetaan `SAVEPOINT`issa: sisemmän virhe peruu vain sen
+    /// omat muutokset, ja ilmoitus postataan vasta uloimman COMMITin jälkeen. `read`in sisällä
+    /// `write` heittää `StoreError.invalid`, koska lukutransaktio ei saa kirjoittaa.
     public func write<T>(_ body: (Connection) throws -> T) throws -> T {
         try transaction(write: true, body)
     }
@@ -56,6 +57,8 @@ public final class Store: @unchecked Sendable {
     private var depth = 0
     /// Onko uloimmassa transaktiossa kirjoitettu (eli postataanko COMMITin jälkeen). Vain lukon sisällä.
     private var wroteInTransaction = false
+    /// Onko uloin transaktio `write` (`BEGIN IMMEDIATE`). Vain lukon sisällä.
+    private var outerIsWrite = false
 
     private func transaction<T>(write: Bool, _ body: (Connection) throws -> T) throws -> T {
         var shouldNotify = false
@@ -65,7 +68,8 @@ public final class Store: @unchecked Sendable {
                 try connection.execute(write ? "BEGIN IMMEDIATE" : "BEGIN DEFERRED")
                 depth = 1
                 wroteInTransaction = write
-                defer { depth = 0; wroteInTransaction = false }
+                outerIsWrite = write
+                defer { depth = 0; wroteInTransaction = false; outerIsWrite = false }
                 do {
                     let value = try body(connection)
                     try connection.execute("COMMIT")
@@ -77,6 +81,9 @@ public final class Store: @unchecked Sendable {
                 }
             }
 
+            if write && !outerIsWrite {
+                throw StoreError.invalid("Kirjoitus lukutransaktion (Store.read) sisällä ei ole sallittu")
+            }
             depth += 1
             defer { depth -= 1 }
             guard write else { return try body(connection) }

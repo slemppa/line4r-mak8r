@@ -113,6 +113,19 @@ func tempDBPath(_ name: String = #function) -> String {
         #expect(try values(store) == [1, 3])
     }
 
+    @Test func writeInsideReadThrows() throws {
+        let store = try storeWithTable()
+        #expect(throws: StoreError.self) {
+            try store.read { _ in
+                try store.write { db in try db.execute("INSERT INTO t (n) VALUES (?)", [1]) }
+            }
+        }
+        #expect(try values(store) == [])
+        // Store on edelleen käyttökelpoinen.
+        try store.write { db in try db.execute("INSERT INTO t (n) VALUES (?)", [2]) }
+        #expect(try values(store) == [2])
+    }
+
     @Test func notifyOnlyAfterOuterCommit() async throws {
         let name = "com.line4r.test.\(UUID().uuidString)"
         let store = try Store(path: tempDBPath(), notificationName: name)
