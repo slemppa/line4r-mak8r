@@ -54,6 +54,18 @@ fi
 # Ad hoc -allekirjoitus uudelleen, koska paketin sisältö muuttui.
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1
 
+# LaunchServices muistaa bundlen ikonin rekisteröintihetkeltä. Saman bundle id:n vanhat
+# rekisteröinnit (myös poistetut väliaikaiskansiot) voivat näyttää Dockissa ikonittoman version,
+# joten poistetaan olemattomat polut ja rekisteröidään uusi bundle uudelleen.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+lsregister_refresh() {
+    "$LSREGISTER" -dump 2>/dev/null | awk '/^path:/{p=$2} /identifier: +com.paja.app$/{print p}' | sort -u |
+        while read -r path; do [[ -e "$path" ]] || "$LSREGISTER" -u "$path" >/dev/null 2>&1 || true; done
+    touch "$1"
+    "$LSREGISTER" -f "$1" >/dev/null 2>&1 || true
+}
+lsregister_refresh "$APP"
+
 if [[ "$INSTALL" == 0 ]]; then
     echo "Rakennettu: $APP"
     exit 0
@@ -72,4 +84,5 @@ if [[ -d "$DEST" ]]; then
     fi
 fi
 ditto "$APP" "$DEST"
+lsregister_refresh "$DEST"
 echo "Asennettu: $DEST"

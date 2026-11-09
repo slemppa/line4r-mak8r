@@ -5,7 +5,8 @@ import SwiftUI
 /// Kehitystyökalu: jos `PAJA_SNAPSHOT=/polku/kuva.png` on asetettu, sovellus piirtää ikkunansa
 /// PNG-kuvaksi kahden sekunnin kuluttua ja sulkeutuu. Ei vaadi näytön tallennuslupaa, joten
 /// ulkoasun voi tarkistaa skriptistä. `PAJA_APPEARANCE=dark|light` pakottaa teeman ja
-/// `PAJA_SELECTION` (esim. `cycles`, `area-issues:SISU`) valitsee näkymän.
+/// `PAJA_SELECTION` (esim. `cycles`, `area-issues:SISU`) valitsee näkymän, `PAJA_OPEN_ISSUE` avaa issuen
+/// ja `PAJA_PALETTE` ⌘K-paletin. `PAJA_KEYS` lähettää näppäinpainalluksia ennen kuvaa (ks. `type`).
 @MainActor
 enum DebugSnapshot {
     static func scheduleIfRequested(model: AppModel) {
@@ -23,6 +24,16 @@ enum DebugSnapshot {
                 // Alueet latautuvat käynnistyksessä: odotetaan niitä enintään sekunti.
                 for _ in 0..<20 where model.areas.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
                 if let item = sidebarItem(selection, areas: model.areas) { model.selection = item }
+            }
+            // `PAJA_OPEN_ISSUE=SISU-3` avaa issuenäkymän, `PAJA_PALETTE=<haku>` ⌘K-paletin.
+            if let identifier = env["PAJA_OPEN_ISSUE"], !identifier.isEmpty,
+               case .success(let issue) = await model.store.loadInBackground({ try $0.issue(identifier: identifier) }) {
+                model.open(.issue(issue.id), backTitle: model.selectionTitle)
+            }
+            if env["PAJA_PALETTE"] != nil { model.isPaletteOpen = true }
+            if let keys = env["PAJA_KEYS"], !keys.isEmpty {
+                try? await Task.sleep(for: .seconds(1))
+                await type(keys)
             }
             try? await Task.sleep(for: .seconds(2))
             if let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
@@ -47,8 +58,74 @@ enum DebugSnapshot {
             detailWindow.orderFrontRegardless()
             try? await Task.sleep(for: .milliseconds(800))
             write(detail, to: path.replacingOccurrences(of: ".png", with: "-detail.png"))
-            NSApp.terminate(nil)
+            // Auki oleva sheet estäisi lopetuksen.
+            model.sheet = nil
+            try? await Task.sleep(for: .milliseconds(300))
+            exit(0)
         }
+    }
+
+    /// `PAJA_KEYS`: välilyönnein erotetut painallukset, jotka lähetetään ikkunalle sovelluksen
+    /// sisällä (ei vaadi Accessibility-lupaa). Esim. `j j s 2`, `c text:Otsikko cmd-enter`, `esc`.
+    private static func type(_ script: String) async {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
+        window.makeKeyAndOrderFront(nil)
+        /// Avoin sheet on oma ikkunansa; taustalla käynnistetyssä sovelluksessa se ei tule avaimeksi itsestään.
+        func target() -> NSWindow {
+            if let sheet = window.attachedSheet {
+                if !sheet.isKeyWindow { sheet.makeKey() }
+                return sheet
+            }
+            return NSApp.keyWindow ?? window
+        }
+        func send(_ chars: String, code: UInt16, flags: NSEvent.ModifierFlags = []) async {
+            for kind in [NSEvent.EventType.keyDown, .keyUp] {
+                let target = target()
+                if let event = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: flags,
+                                                timestamp: ProcessInfo.processInfo.systemUptime,
+                                                windowNumber: target.windowNumber, context: nil, characters: chars,
+                                                charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code) {
+                    // Komentonäppäimet ovat näppäinoikopolkuja: ne käsitellään kuten AppKit käsittelee
+                    // oikean painalluksen (ikkunan performKeyEquivalent), muut jonon kautta.
+                    if flags.contains(.command) {
+                        if kind == .keyDown, !target.performKeyEquivalent(with: event) { NSApp.sendEvent(event) }
+                    } else {
+                        NSApp.postEvent(event, atStart: false)
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(350))
+        }
+        let codes: [Character: UInt16] = ["a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8,
+                                          "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17,
+                                          "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23, "9": 25, "7": 26,
+                                          "8": 28, "0": 29, "o": 31, "u": 32, "i": 34, "p": 35, "l": 37, "j": 38,
+                                          "k": 40, "n": 45, "m": 46, " ": 49]
+        for token in script.split(separator: " ") {
+            switch token {
+            case "enter": await send("\r", code: 36)
+            case "cmd-enter": await send("\r", code: 36, flags: .command)
+            case "esc": await send("\u{1b}", code: 53)
+            case "tab": await send("\t", code: 48)
+            case "wait": try? await Task.sleep(for: .seconds(1))
+            case "cmd-k": await send("k", code: 40, flags: .command)
+            default:
+                if token.hasPrefix("text:") {
+                    // Teksti syötetään suoraan aktiiviseen tekstikenttään; `_` = välilyönti.
+                    let text = token.dropFirst(5).replacingOccurrences(of: "_", with: " ")
+                    let responder = target().firstResponder
+                    if let editor = responder as? NSTextView {
+                        editor.insertText(text, replacementRange: editor.selectedRange())
+                    } else {
+                        FileHandle.standardError.write(Data("PAJA_KEYS: ei tekstikenttää (\(String(describing: responder)))\n".utf8))
+                    }
+                    try? await Task.sleep(for: .milliseconds(350))
+                } else if let char = token.first, token.count == 1 {
+                    await send(String(char), code: codes[Character(char.lowercased())] ?? 0)
+                }
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(500))
     }
 
     private static func sidebarItem(_ text: String, areas: [PajaCore.Area]) -> SidebarItem? {

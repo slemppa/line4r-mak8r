@@ -6,26 +6,25 @@ struct ProjectDetailView: View {
     var projectId: String
     /// Edellisen näkymän nimi takaisin-painikkeen ohjeeseen.
     var backTitle: String
-    var onBack: () -> Void
 
     @Environment(AppModel.self) private var model
     @State private var loaded: LoadedProject?
     @State private var error: String?
-    @State private var openDoc: Doc?
 
     var body: some View {
-        if let doc = openDoc, let loaded {
-            DocView(docId: doc.id, initial: doc, crumbs: ["Paja", loaded.detail.area.name, loaded.detail.project.name],
-                    backTitle: loaded.detail.project.name) { openDoc = nil }
-        } else {
-            VStack(spacing: 0) {
-                DetailHeader(crumbs: crumbs, title: loaded?.detail.project.name ?? "",
-                             backTitle: backTitle, onBack: onBack)
-                TitlebarClearance()
-                content
-            }
-            .task(id: ProjectLoadKey(scope: projectId, revision: model.revision)) { await load() }
+        VStack(spacing: 0) {
+            DetailHeader(crumbs: crumbs, title: loaded?.detail.project.name ?? "",
+                         backTitle: backTitle, onBack: model.back)
+            TitlebarClearance()
+            content
         }
+        .task(id: ProjectLoadKey(scope: projectId, revision: model.revision)) { await load() }
+    }
+
+    private func openDoc(_ doc: Doc) {
+        guard let loaded else { return }
+        model.open(.doc(doc, crumbs: ["Paja", loaded.detail.area.name, loaded.detail.project.name]),
+                   backTitle: loaded.detail.project.name)
     }
 
     private var crumbs: [String] {
@@ -37,7 +36,7 @@ struct ProjectDetailView: View {
         if let loaded {
             HStack(spacing: 0) {
                 ScrollView {
-                    ProjectMainColumn(loaded: loaded, areas: model.areasById) { openDoc = $0 }
+                    ProjectMainColumn(loaded: loaded, areas: model.areasById) { openDoc($0) }
                         .padding(.horizontal, 36)
                         .padding(.top, 20)
                         .padding(.bottom, 40)
@@ -60,15 +59,17 @@ struct ProjectDetailView: View {
         let id = projectId
         switch await model.store.loadInBackground({ try LoadedProject(detail: $0.projectDetail(id: id)) }) {
         case .success(let value):
+            let first = loaded == nil
             loaded = value; error = nil
+            model.openProjectAreaId = value.detail.area.id
             // Kehitys: `PAJA_OPEN_DOC=<otsikko>` avaa projektin dokumentin (kuvakaappaukset).
-            if openDoc == nil, let title = ProcessInfo.processInfo.environment["PAJA_OPEN_DOC"],
+            if first, let title = ProcessInfo.processInfo.environment["PAJA_OPEN_DOC"],
                let doc = value.detail.docs.first(where: { $0.title == title }) {
-                openDoc = doc
+                openDoc(doc)
             }
         case .failure(let failure):
             // Projekti on voitu arkistoida toisaalla: palataan listaan.
-            if case StoreError.notFound = failure, loaded != nil { onBack(); return }
+            if case StoreError.notFound = failure, loaded != nil { model.back(); return }
             error = "\(failure)"
         }
     }
@@ -91,7 +92,7 @@ struct LoadedProject: Sendable {
 
 // MARK: - Otsikkopalkki
 
-/// Otsikkopalkki takaisin-painikkeella. Esc ja ⌘[ palaavat.
+/// Otsikkopalkki takaisin-painikkeella. ⌘[ palaa; Esc käsitellään koko ikkunassa (RootView).
 struct DetailHeader: View {
     var crumbs: [String]
     var title: String
@@ -114,7 +115,6 @@ struct DetailHeader: View {
             PanelHeader(crumbs: crumbs, title: title)
                 .padding(.leading, -8)
         }
-        .onExitCommand(perform: onBack)
     }
 }
 
@@ -131,6 +131,14 @@ private struct ProjectMainColumn: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
+            column
+        }
+        .preference(key: VisibleIssuesKey.self, value: IssueGroupRows.visibleIssues(detail.issueGroups,
+                                                                                     collapsed: collapsed))
+    }
+
+    @ViewBuilder private var column: some View {
+        Group {
             HStack(spacing: 10) {
                 AreaIcon(area: detail.area, size: 16)
                 Text(detail.area.name)
@@ -160,7 +168,7 @@ private struct ProjectMainColumn: View {
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
-                IssueGroupRows(groups: detail.issueGroups, collapsed: $collapsed)
+                IssueGroupRows(groups: detail.issueGroups, collapsed: $collapsed, showsProject: false)
                     .padding(.horizontal, -12)
             }
 

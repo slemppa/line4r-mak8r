@@ -1,3 +1,4 @@
+import AppKit
 import PajaCore
 import SwiftUI
 
@@ -6,35 +7,28 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List(selection: selection) {
+        let active = model.highlightedSidebarItem
+        List {
             Section {
-                SidebarRow(title: "Inbox", systemImage: "tray", count: model.unreadInbox, highlighted: true)
-                    .tag(SidebarItem.inbox)
-                SidebarRow(title: "My issues", systemImage: "scope", count: model.myIssuesCount)
-                    .tag(SidebarItem.myIssues)
+                row("Inbox", "tray", .inbox, active, count: model.unreadInbox, highlighted: true)
+                row("My issues", "scope", .myIssues, active, count: model.myIssuesCount)
             }
 
             Section("Workspace") {
-                SidebarRow(title: "Projects", systemImage: "cube")
-                    .tag(SidebarItem.projects)
-                SidebarRow(title: "Shaping", systemImage: "sparkles", count: model.shapingCount)
-                    .tag(SidebarItem.shaping)
-                SidebarRow(title: "Cycles", systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
-                           detail: model.currentCycle?.name)
-                    .tag(SidebarItem.cycles)
+                row("Projects", "cube", .projects, active)
+                row("Shaping", "sparkles", .shaping, active, count: model.shapingCount)
+                row("Cycles", "arrow.trianglehead.2.clockwise.rotate.90", .cycles, active,
+                    detail: model.currentCycle?.name)
             }
 
             Section {
                 ForEach(model.areas) { area in
                     DisclosureGroup(isExpanded: expanded(area.id)) {
-                        SidebarRow(title: "Issues", systemImage: "circle.dashed")
-                            .tag(SidebarItem.areaIssues(area.id))
-                        SidebarRow(title: "Projects", systemImage: "cube")
-                            .tag(SidebarItem.areaProjects(area.id))
-                        SidebarRow(title: "Docs", systemImage: "doc.text")
-                            .tag(SidebarItem.areaDocs(area.id))
+                        row("Issues", "circle.dashed", .areaIssues(area.id), active)
+                        row("Projects", "cube", .areaProjects(area.id), active)
+                        row("Docs", "doc.text", .areaDocs(area.id), active)
                     } label: {
-                        AreaRow(area: area)
+                        AreaRow(area: area, isActive: active.areaId == area.id)
                             .contentShape(Rectangle())
                             .onTapGesture { model.toggleArea(area.id) }
                     }
@@ -65,14 +59,21 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .safeAreaInset(edge: .top, spacing: 0) { WorkspaceHeader() }
         .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 300)
-        .onChange(of: model.selection) { _, item in
-            // Alueen alakohteen valinta (esim. ⌘K:lla) avaa alueen sivupalkissa.
+        .onChange(of: active) { _, item in
+            // Alueen alakohde (myös avattu projekti tai issue) pitää alueen auki sivupalkissa.
             if let id = item.areaId { model.expandedAreas.insert(id) }
         }
+        .onAppear { if let id = active.areaId { model.expandedAreas.insert(id) } }
     }
 
-    private var selection: Binding<SidebarItem?> {
-        Binding(get: { model.selection }, set: { if let item = $0 { model.selection = item } })
+    /// Rivi on painike eikä Listin valinta: korostus näkyy samanlaisena, vaikka fokus on
+    /// sisältöpaneelissa (Listin oma valinta haalistuu harmaaksi, kun lista ei ole fokuksessa).
+    private func row(_ title: String, _ systemImage: String, _ item: SidebarItem, _ active: SidebarItem,
+                     count: Int = 0, detail: String? = nil, highlighted: Bool = false) -> some View {
+        SidebarRow(title: title, systemImage: systemImage, count: count, detail: detail,
+                   highlighted: highlighted, isActive: item == active) {
+            if model.selection == item { model.path = [] } else { model.selection = item }
+        }
     }
 
     private func expanded(_ id: String) -> Binding<Bool> {
@@ -81,18 +82,32 @@ struct SidebarView: View {
     }
 }
 
+extension AppModel {
+    /// Korostettava sivupalkin kohde. Avattu projekti tai issue korostaa alueensa alakohteen.
+    var highlightedSidebarItem: SidebarItem {
+        guard let top = path.last else { return selection }
+        switch top.route {
+        case .project:
+            if let areaId = openProjectAreaId { return .areaProjects(areaId) }
+        case .issue(let id):
+            if let issue = openIssue, issue.id == id { return .areaIssues(issue.areaId) }
+        case .doc(let doc, _):
+            if let areaId = doc.areaId { return .areaDocs(areaId) }
+        }
+        return selection
+    }
+}
+
 /// "Paja" sivupalkin yläreunassa.
 private struct WorkspaceHeader: View {
     var body: some View {
         HStack(spacing: 8) {
-            Text("P")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white)
+            // Sovelluksen oma ikoni (Assets.xcassets/AppIcon).
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
                 .frame(width: 20, height: 20)
-                .background(
-                    LinearGradient(colors: [Theme.accent, Color(red: 0x8B / 255, green: 0x5C / 255, blue: 0xF6 / 255)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .accessibilityHidden(true)
             Text("Paja")
                 .font(.system(size: 13, weight: .semibold))
             Spacer(minLength: 0)
@@ -103,7 +118,8 @@ private struct WorkspaceHeader: View {
     }
 }
 
-/// Tavallinen sivupalkin rivi: ikoni, nimi ja oikealla lukumäärä tai lisätieto.
+/// Sivupalkin rivi: ikoni, nimi ja oikealla lukumäärä tai lisätieto. Aktiivinen rivi saa
+/// korostustaustan, täyden tekstivärin ja aksenttivärisen ikonin.
 private struct SidebarRow: View {
     var title: String
     var systemImage: String
@@ -111,39 +127,75 @@ private struct SidebarRow: View {
     var detail: String?
     /// Lukumäärä korostetaan (lukemattomat).
     var highlighted = false
+    var isActive = false
+    var action: () -> Void
+
+    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Label {
-                Text(title)
-            } icon: {
+        Button(action: action) {
+            HStack(spacing: 8) {
                 Image(systemName: systemImage)
                     .symbolRenderingMode(.hierarchical)
+                    .font(.system(size: 13, weight: isActive ? .semibold : .regular))
+                    .foregroundStyle(isActive ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                    .frame(width: 18)
+                Text(title)
+                    .fontWeight(isActive ? .semibold : .regular)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 6)
+                if count > 0 {
+                    Text("\(count)")
+                        .font(Theme.smallFont.monospacedDigit())
+                        .foregroundStyle(highlighted ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                        .fontWeight(highlighted ? .semibold : .regular)
+                } else if let detail {
+                    Text(detail)
+                        .font(Theme.smallFont)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
-            Spacer(minLength: 6)
-            if count > 0 {
-                Text("\(count)")
-                    .font(Theme.smallFont.monospacedDigit())
-                    .foregroundStyle(highlighted ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
-                    .fontWeight(highlighted ? .semibold : .regular)
-            } else if let detail {
-                Text(detail)
-                    .font(Theme.smallFont)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            .font(Theme.rowFont)
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sidebarSelection)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sidebarHover)
+                }
             }
+            .contentShape(Rectangle())
         }
-        .font(Theme.rowFont)
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
+        .onHover { hovering in
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { isHovered = hovering }
+        }
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
+}
+
+extension Theme {
+    /// Sivupalkin aktiivinen rivi (näkyy lasimateriaalin päällä kummassakin tilassa).
+    static let sidebarSelection = adaptive(light: 0xE3E3E8, dark: 0x3A3A40)
+    static let sidebarHover = adaptive(light: 0xECECEF, dark: 0x2E2E33)
 }
 
 /// Alueen rivi: SF Symbol -ikoni (alueen värillä, jos asetettu) ja nimi.
 private struct AreaRow: View {
     var area: Area
+    var isActive = false
 
     var body: some View {
         Label {
-            Text(area.name).lineLimit(1)
+            Text(area.name)
+                .lineLimit(1)
+                .foregroundStyle(.primary)
+                .fontWeight(isActive ? .medium : .regular)
         } icon: {
             Image(systemName: Theme.areaSymbol(area.icon))
                 .symbolRenderingMode(.hierarchical)

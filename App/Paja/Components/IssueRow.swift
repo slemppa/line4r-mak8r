@@ -12,6 +12,12 @@ struct IssueRow: View {
     var area: Area?
     /// Näytetäänkö cyclechip (Cycles-näkymässä cycle on jo otsikossa).
     var showsCycle = true
+    /// Näytetäänkö projektichip (projektinäkymässä projekti on jo otsikossa).
+    var showsProject = true
+
+    @Environment(\.openIssueAction) private var openIssue
+    @Environment(\.selectedIssueId) private var selectedIssueId
+    @Environment(\.issueEdits) private var edits
 
     nonisolated static let height: CGFloat = 36
     nonisolated static let indent: CGFloat = 26
@@ -19,18 +25,23 @@ struct IssueRow: View {
 
     @State private var isHovered = false
 
+    /// Issue optimistisine muokkauksineen.
+    private var issue: Issue { node.issue.applying(edits[node.issue.id]) }
+
     var body: some View {
+        let issue = issue
+        let isSelected = selectedIssueId == issue.id
         HStack(spacing: 10) {
-            PriorityIcon(priority: node.issue.priority)
+            PriorityIcon(priority: issue.priority)
             Text(node.issue.identifier)
                 .font(Theme.rowFont.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .frame(width: 62, alignment: .leading)
-            StatusIcon(status: node.issue.status)
+            StatusIcon(status: issue.status)
             Text(node.issue.title)
                 .font(Theme.rowFont)
-                .foregroundStyle(node.issue.status == .canceled ? .secondary : .primary)
+                .foregroundStyle(issue.status == .canceled ? .secondary : .primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 // Otsikolle jää aina vähintään tämä; chipit saavat loput ja karsiutuvat ensin.
@@ -54,11 +65,14 @@ struct IssueRow: View {
         .padding(.trailing, 12)
         .frame(height: IssueRow.height)
         .background {
-            if isHovered {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent.opacity(0.12))
+            } else if isHovered {
                 RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.hoverBackground)
             }
         }
         .contentShape(Rectangle())
+        .onTapGesture { openIssue?(node.issue.id) }
         // Korostus heti, ilman animaatiota.
         .onHover { hovering in
             var transaction = Transaction()
@@ -104,7 +118,7 @@ struct IssueRow: View {
         if node.labels.count > shownLabels.count {
             chips.append(ChipModel(id: "labels-more", text: "+\(node.labels.count - shownLabels.count)"))
         }
-        if let project = node.projectName {
+        if showsProject, let project = node.projectName {
             chips.append(ChipModel(id: "project", text: project, systemImage: "cube"))
         } else if let area {
             chips.append(ChipModel(id: "area", text: area.name, systemImage: Theme.areaSymbol(area.icon),
@@ -157,19 +171,26 @@ struct IssueListView: View {
     var emptySystemImage = "checkmark.circle"
 
     @State private var collapsed: Set<String> = []
+    @Environment(\.selectedIssueId) private var selectedIssueId
 
     var body: some View {
         if groups.isEmpty {
             EmptyListView(title: emptyTitle, systemImage: emptySystemImage)
         } else {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    IssueGroupRows(groups: groups, areas: areas, collapsed: $collapsed)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        IssueGroupRows(groups: groups, areas: areas, collapsed: $collapsed)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 12)
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 12)
+                .scrollContentBackground(.hidden)
+                .onChange(of: selectedIssueId) { _, id in
+                    if let id { proxy.scrollTo(id) }
+                }
             }
-            .scrollContentBackground(.hidden)
+            .preference(key: VisibleIssuesKey.self, value: IssueGroupRows.visibleIssues(groups, collapsed: collapsed))
         }
     }
 }
@@ -183,6 +204,7 @@ struct IssueGroupRows: View {
     /// Avainten etuliite, kun samassa listassa on useita ryhmäjoukkoja.
     var keyPrefix = ""
     var showsCycle = true
+    var showsProject = true
 
     var body: some View {
         // Tunnisteena etuliite + tila: samassa `LazyVStack`issa voi olla useita ryhmäjoukkoja
@@ -196,11 +218,19 @@ struct IssueGroupRows: View {
             if !isCollapsed {
                 ForEach(IssueGroupRows.flatten(group.issues)) { entry in
                     IssueRow(node: entry.node, depth: entry.depth, area: areas[entry.node.issue.areaId],
-                             showsCycle: showsCycle)
+                             showsCycle: showsCycle, showsProject: showsProject)
                         .overlay(alignment: .leading) { TreeLines(entry: entry) }
+                        .id(entry.node.id)
                 }
             }
         }
+    }
+
+    /// Avointen ryhmien issuet näyttöjärjestyksessä (J/K-navigointi).
+    nonisolated static func visibleIssues(_ groups: [IssueGroup], collapsed: Set<String>,
+                                          keyPrefix: String = "") -> [Issue] {
+        groups.filter { !collapsed.contains(keyPrefix + $0.status.rawValue) }
+            .flatMap { flatten($0.issues).map(\.node.issue) }
     }
 
     /// Solmut ja alaissuet yhteensä.

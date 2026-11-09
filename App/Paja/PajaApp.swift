@@ -1,3 +1,4 @@
+import AppKit
 import PajaCore
 import SwiftUI
 
@@ -22,6 +23,31 @@ struct PajaApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified(showsTitle: false))
         .defaultSize(width: 1180, height: 760)
+        .commands { PajaCommands(model: launch.model) }
+    }
+}
+
+/// Valikkokomennot. Yksikirjaimiset pikanäppäimet (C, J, K, S, P) käsitellään RootViewissä,
+/// koska valikon pikanäppäin ilman muokkausnäppäintä veisi kirjaimen myös tekstikentiltä.
+private struct PajaCommands: Commands {
+    var model: AppModel?
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Uusi issue") { model?.sheet = .newIssue(model?.newIssueContext ?? NewIssueContext()) }
+                .keyboardShortcut("n", modifiers: .command)
+            Button("Uusi projekti") { model?.sheet = .newProject(areaId: model?.selection.areaId) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("Uusi alue") { model?.sheet = .newArea }
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Hae ja siirry…") {
+                guard let model, model.sheet == nil else { return }
+                model.picker = nil
+                model.isPaletteOpen.toggle()
+            }
+            .keyboardShortcut("k", modifiers: .command)
+        }
     }
 }
 
@@ -29,6 +55,10 @@ struct PajaApp: App {
 private enum Launch {
     case ready(AppModel)
     case failed(String)
+
+    var model: AppModel? {
+        if case .ready(let model) = self { model } else { nil }
+    }
 
     @MainActor static func open() -> Launch {
         do {
@@ -42,19 +72,130 @@ private enum Launch {
 /// Sivupalkki ja sisältöpaneeli.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var panelFocused: Bool
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             SidebarView()
         } detail: {
             ContentPanel {
                 DetailView(item: model.selection)
+                    .environment(\.openIssueAction, OpenIssueAction { [model] id in
+                        model.listSelection = id
+                        model.open(.issue(id), backTitle: model.path.last.map { RootView.title($0, model) }
+                                   ?? model.selectionTitle)
+                    })
+                    .environment(\.selectedIssueId, model.listSelection)
+                    .environment(\.issueEdits, model.edits)
+                    .onPreferenceChange(VisibleIssuesKey.self) { [model] issues in
+                        MainActor.assumeIsolated {
+                            if model.visibleIssues != issues { model.visibleIssues = issues }
+                        }
+                    }
             }
             .background(Theme.windowBackground)
             .ignoresSafeArea(.container, edges: .top)
+            .focusable()
+            .focusEffectDisabled()
+            .focused($panelFocused)
         }
         .tint(Theme.accent)
         .frame(minWidth: 760, minHeight: 480)
+        .overlay { overlay }
+        .onKeyPress(phases: .down, action: handleKey)
+        .sheet(item: $model.sheet) { sheet in
+            switch sheet {
+            case .newIssue(let context): NewIssueSheet(context: context)
+            case .newProject(let areaId): NewProjectSheet(areaId: areaId)
+            case .newArea: NewAreaSheet()
+            }
+        }
+        .onAppear { panelFocused = true }
+        // Sivupalkin napsautus vie fokuksen listalle; palautetaan se paneeliin, jotta pikanäppäimet toimivat.
+        .onChange(of: model.selection) { _, _ in panelFocused = true }
+        .onChange(of: model.path) { _, _ in panelFocused = true }
+        .onChange(of: model.sheet) { _, sheet in if sheet == nil { panelFocused = true } }
+        // Paletin tai valikon kenttä poistuu sulkeutuessa: fokus takaisin paneeliin.
+        .onChange(of: model.picker) { _, picker in if picker == nil { panelFocused = true } }
+        .onChange(of: model.isPaletteOpen) { _, isOpen in if !isOpen { panelFocused = true } }
+    }
+
+    /// ⌘K-paletti ja S/P-valikot ikkunan päällä.
+    @ViewBuilder private var overlay: some View {
+        let isOpen = model.isPaletteOpen || model.picker != nil
+        ZStack(alignment: .top) {
+            if isOpen {
+                Color.black.opacity(0.12)
+                    .ignoresSafeArea()
+                    .onTapGesture { closeOverlay() }
+                    .transition(.opacity)
+                Group {
+                    if let picker = model.picker {
+                        QuickPickerView(picker: picker).id(picker)
+                    } else {
+                        CommandPalette()
+                    }
+                }
+                .padding(.top, 90)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isOpen)
+    }
+
+    private func closeOverlay() {
+        model.isPaletteOpen = false
+        model.picker = nil
+        panelFocused = true
+    }
+
+    /// C = uusi issue, J/K = liiku listassa, Enter = avaa, S = tila, P = prioriteetti, Esc = takaisin.
+    /// Ei koskaan, kun tekstikenttä on aktiivinen tai paletti/sheet on auki.
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard model.sheet == nil, !model.isPaletteOpen, model.picker == nil else { return .ignored }
+        if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
+        let modifiers = press.modifiers.subtracting([.capsLock, .numericPad])
+        guard modifiers.isEmpty else { return .ignored }
+        if press.key == .escape {
+            guard !model.path.isEmpty else { return .ignored }
+            model.back()
+            return .handled
+        }
+        if press.key == .return {
+            guard let id = model.listSelection, model.visibleIssues.contains(where: { $0.id == id }) else {
+                return .ignored
+            }
+            model.open(.issue(id), backTitle: model.path.last.map { RootView.title($0, model) } ?? model.selectionTitle)
+            return .handled
+        }
+        switch press.characters.lowercased() {
+        case "c":
+            model.sheet = .newIssue(model.newIssueContext)
+        case "j":
+            model.moveListSelection(by: 1)
+        case "k":
+            model.moveListSelection(by: -1)
+        case "s":
+            guard let issue = model.targetIssue else { return .ignored }
+            model.picker = .status(issue.applying(model.edits[issue.id]))
+        case "p":
+            guard let issue = model.targetIssue else { return .ignored }
+            model.picker = .priority(issue.applying(model.edits[issue.id]))
+        default:
+            return .ignored
+        }
+        return .handled
+    }
+
+    /// Avatun näkymän nimi seuraavan näkymän takaisin-painikkeeseen.
+    static func title(_ entry: RouteEntry, _ model: AppModel) -> String {
+        switch entry.route {
+        case .issue: model.openIssue?.identifier ?? "Issue"
+        case .project: "Projekti"
+        case .doc(let doc, _): doc.title.isEmpty ? "Dokumentti" : doc.title
+        }
     }
 }
 
@@ -65,6 +206,30 @@ struct DetailView: View {
     var item: SidebarItem
 
     var body: some View {
+        if let entry = model.path.last {
+            VStack(spacing: 0) {
+                switch entry.route {
+                case .issue(let id): IssueDetailView(issueId: id, backTitle: entry.backTitle)
+                case .project(let id): ProjectDetailView(projectId: id, backTitle: entry.backTitle)
+                case .doc(let doc, let crumbs):
+                    DocView(docId: doc.id, initial: doc, crumbs: crumbs, backTitle: entry.backTitle,
+                            onBack: model.back)
+                }
+                banner
+            }
+            .id(entry)
+        } else {
+            base
+        }
+    }
+
+    @ViewBuilder private var banner: some View {
+        if let error = model.actionError ?? model.loadError {
+            ErrorBanner(message: error)
+        }
+    }
+
+    @ViewBuilder private var base: some View {
         switch item {
         // Projektinäkymillä on oma otsikkopalkki (takaisin-painike avatussa projektissa).
         case .projects, .areaProjects, .shaping, .areaDocs:
@@ -75,9 +240,7 @@ struct DetailView: View {
                 case .areaDocs(let id): AreaDocsScreen(areaId: id)
                 default: ProjectsScreen(areaId: nil)
                 }
-                if let error = model.loadError {
-                    ErrorBanner(message: error)
-                }
+                banner
             }
             .id(item)
         default:
@@ -88,10 +251,9 @@ struct DetailView: View {
     private var listContent: some View {
         VStack(spacing: 0) {
             PanelHeader(crumbs: crumbs, title: title)
-            if let error = model.loadError {
-                ErrorBanner(message: error)
-            }
+            banner
             switch item {
+            case .inbox: InboxView()
             case .myIssues: MyIssuesView()
             case .areaIssues(let id): AreaIssuesView(areaId: id)
             case .cycles: CyclesView()

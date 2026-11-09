@@ -1,17 +1,13 @@
 import PajaCore
 import SwiftUI
 
-/// Projects-kohde: lista ja siitä avattava projektinäkymä. `areaId == nil` = kaikki alueet.
+/// Projects-kohde: lista, josta projekti avataan navigointipinoon. `areaId == nil` = kaikki alueet.
 struct ProjectsScreen: View {
     var areaId: String?
-    @State private var openProject: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let id = openProject {
-            ProjectDetailView(projectId: id, backTitle: "Projects") { openProject = nil }
-        } else {
-            ProjectsView(areaId: areaId) { openProject = $0 }
-        }
+        ProjectsView(areaId: areaId) { model.open(.project($0), backTitle: "Projects") }
     }
 }
 

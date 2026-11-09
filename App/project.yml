@@ -13,20 +13,18 @@ targets:
     platform: macOS
     deploymentTarget: "26.0"
     sources:
+      # Paja/Assets.xcassets sisältää AppIconin (design/icon/paja-icon-1024.png kaikkiin kokoihin).
       - path: Paja
-      # Sovelluksen ikoni (lähde design/icon, ei kopioida).
-      - path: ../design/icon/Paja.icns
-        buildPhase: resources
     info:
       path: Paja/Info.plist
-      properties:
-        CFBundleIconFile: Paja
     dependencies:
       - package: PajaKit
         product: PajaCore
     settings:
       base:
         PRODUCT_NAME: Paja
+        # Asset catalogin AppIcon: Xcode kääntää siitä AppIcon.icns-tiedoston ja asettaa CFBundleIconName/-File.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.paja.app
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"

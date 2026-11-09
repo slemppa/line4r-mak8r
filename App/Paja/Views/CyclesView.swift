@@ -66,6 +66,9 @@ struct CyclesView: View {
             .padding(.horizontal, 8)
             .padding(.bottom, 12)
         }
+        .preference(key: VisibleIssuesKey.self, value: sections.flatMap {
+            IssueGroupRows.visibleIssues($0.groups, collapsed: collapsed, keyPrefix: $0.keyPrefix)
+        })
     }
 }
 

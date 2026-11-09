@@ -8,29 +8,26 @@ struct AreaDocsScreen: View {
     @Environment(AppModel.self) private var model
     @State private var docs: [Doc]?
     @State private var error: String?
-    @State private var openDoc: Doc?
 
     private var areaName: String { model.areasById[areaId]?.name ?? "" }
 
     var body: some View {
-        if let doc = openDoc {
-            DocView(docId: doc.id, initial: doc, crumbs: ["Paja", areaName, "Docs"], backTitle: "Docs") {
-                openDoc = nil
-            }
-        } else {
-            VStack(spacing: 0) {
-                PanelHeader(crumbs: ["Paja", areaName], title: "Docs")
-                TitlebarClearance()
-                content
-            }
-            .task(id: ProjectLoadKey(scope: areaId, revision: model.revision)) {
-                let areaId = areaId
-                switch await model.store.loadInBackground({ try $0.docs(areaId: areaId) }) {
-                case .success(let value): docs = value; error = nil
-                case .failure(let failure): error = "\(failure)"
-                }
+        VStack(spacing: 0) {
+            PanelHeader(crumbs: ["Paja", areaName], title: "Docs")
+            TitlebarClearance()
+            content
+        }
+        .task(id: ProjectLoadKey(scope: areaId, revision: model.revision)) {
+            let areaId = areaId
+            switch await model.store.loadInBackground({ try $0.docs(areaId: areaId) }) {
+            case .success(let value): docs = value; error = nil
+            case .failure(let failure): error = "\(failure)"
             }
         }
+    }
+
+    private func openDoc(_ doc: Doc) {
+        model.open(.doc(doc, crumbs: ["Paja", areaName, "Docs"]), backTitle: "Docs")
     }
 
     @ViewBuilder private var content: some View {
@@ -40,7 +37,7 @@ struct AreaDocsScreen: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(docs) { doc in DocRow(doc: doc) { openDoc = doc } }
+                        ForEach(docs) { doc in DocRow(doc: doc) { openDoc(doc) } }
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)

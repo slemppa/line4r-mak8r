@@ -1,16 +1,12 @@
 import PajaCore
 import SwiftUI
 
-/// Shaping-kohde: lista ja siitä avattava projektinäkymä.
+/// Shaping-kohde: lista, josta projekti avataan navigointipinoon.
 struct ShapingScreen: View {
-    @State private var openProject: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let id = openProject {
-            ProjectDetailView(projectId: id, backTitle: "Shaping") { openProject = nil }
-        } else {
-            ShapingView { openProject = $0 }
-        }
+        ShapingView { model.open(.project($0), backTitle: "Shaping") }
     }
 }
 
