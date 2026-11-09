@@ -30,7 +30,7 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(try store.areas().map(\.key) == ["IHM", "ARK", "SISU", "YT"])
         let ihm = try store.area(key: "IHM")
         #expect(ihm.id == "f76d12234cfc7450")
-        #expect(ihm.icon == "🧠")
+        #expect(ihm.icon == "brain.head.profile")
         #expect(ihm.color == "#8b5cf6")
         #expect(ihm.issueCounter == 1)
 
@@ -57,6 +57,22 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(docs.map(\.id) == ["d0c0000000000001"])
         #expect(docs.first?.projectId == nil)
         #expect(docs.first?.title == "Muistiinpanot")
+    }
+
+    @Test func emojiIconsAreMappedToSymbols() throws {
+        let store = try Store(path: tempDBPath())
+        _ = try LegacyImport.run(jsonPath: fixturePath(), into: store)
+        let icons = Dictionary(uniqueKeysWithValues: try store.areas().map { ($0.key, $0.icon) })
+        #expect(icons == ["IHM": "brain.head.profile", "ARK": "map", "SISU": "pawprint", "YT": "play.rectangle"])
+    }
+
+    @Test func symbolNameMapping() {
+        #expect(LegacyImport.symbolName(forLegacyIcon: "map") == "map")
+        #expect(LegacyImport.symbolName(forLegacyIcon: "folder.fill") == "folder.fill")
+        #expect(LegacyImport.symbolName(forLegacyIcon: "") == "square.grid.2x2")
+        #expect(LegacyImport.symbolName(forLegacyIcon: nil) == "square.grid.2x2")
+        #expect(LegacyImport.symbolName(forLegacyIcon: "🚀") == "square.grid.2x2")
+        #expect(LegacyImport.symbolName(forLegacyIcon: "▶") == "play.rectangle")
     }
 
     @Test func importIsRunOnce() throws {

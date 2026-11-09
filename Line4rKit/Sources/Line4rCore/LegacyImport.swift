@@ -64,7 +64,7 @@ public enum LegacyImport {
                     INSERT INTO areas (id, key, name, color, icon, sortOrder, issueCounter, createdAt, updatedAt)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, [.text(oldId), .text(validKey), .text(name), .text(string(p["color"]) ?? ""),
-                          .text(string(p["icon"]) ?? ""), .int(int(p["order"]) ?? index),
+                          .text(symbolName(forLegacyIcon: string(p["icon"]))), .int(int(p["order"]) ?? index),
                           .int(int(p["issueCounter"]) ?? 0),
                           .text(string(p["createdAt"]) ?? now), .text(string(p["updatedAt"]) ?? now)])
                 areaIds[oldId] = oldId
@@ -180,6 +180,29 @@ public enum LegacyImport {
             try db.execute("INSERT INTO meta (key, value) VALUES (?, ?)", [.text(metaKey), .text(now)])
             return report
         }
+    }
+
+    // MARK: - Ikonit
+
+    static let fallbackSymbol = "square.grid.2x2"
+
+    /// Vanhan version emoji-ikonit vastaavina SF Symbol -niminä.
+    private static let emojiSymbols: [String: String] = [
+        "🧠": "brain.head.profile",
+        "🧭": "map",
+        "🦔": "pawprint",
+        "▶": "play.rectangle",
+    ]
+
+    /// Muuntaa vanhan ikonin SF Symbol -nimeksi. Line4r ei käytä emojeja: tunnetut emojit
+    /// muunnetaan, muut ei-ASCII-ikonit ja tyhjä korvataan oletussymbolilla, ASCII-nimi säilyy.
+    static func symbolName(forLegacyIcon raw: String?) -> String {
+        let icon = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Variaatiovalitsin (U+FE0F) erottaa emojiesityksen, esim. "▶️" → "▶".
+        let base = String(String.UnicodeScalarView(icon.unicodeScalars.filter { $0.value != 0xFE0F }))
+        if let symbol = emojiSymbols[base] { return symbol }
+        if !icon.isEmpty, icon.unicodeScalars.allSatisfy(\.isASCII) { return icon }
+        return fallbackSymbol
     }
 
     // MARK: - Väljä lukeminen
