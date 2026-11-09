@@ -89,7 +89,7 @@ struct ProjectsView: View {
             }
             .width(min: 80, ideal: 110, max: 160)
             TableColumn("Target") { row in
-                if let date = ShortDate.format(row.project.targetDate) {
+                if let date = DisplayDate.short(row.project.targetDate) {
                     Text(date)
                         .font(Theme.rowFont.monospacedDigit())
                         .foregroundStyle(targetIsLate(row) ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
@@ -101,18 +101,21 @@ struct ProjectsView: View {
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
         .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 40)
-        .onChange(of: selection) { _, id in
-            guard let id else { return }
-            selection = nil
-            onOpen(id)
+        .environment(\.defaultMinListRowHeight, Theme.projectRowHeight)
+        // Valinta vain valitsee (nuolinäppäimet liikkuvat); kaksoisnapsautus tai Return avaa.
+        .contextMenu(forSelectionType: String.self) { ids in
+            if let id = ids.first, ids.count == 1 {
+                Button("Avaa projekti") { onOpen(id) }
+            }
+        } primaryAction: { ids in
+            if let id = ids.first { onOpen(id) }
         }
     }
 
     private func targetIsLate(_ row: ProjectRow) -> Bool {
         guard let target = row.project.targetDate, row.project.status != .done,
               row.project.status != .canceled else { return false }
-        return target.prefix(10) < IssueRow.today
+        return target.prefix(10) < DisplayDate.today()
     }
 }
 
@@ -149,7 +152,7 @@ struct ProjectNameCell: View {
         HStack(spacing: 8) {
             AreaIcon(area: area)
             Text(row.project.name)
-                .font(.system(size: 13, weight: .medium))
+                .font(Theme.headerFont)
                 .lineLimit(1)
                 .truncationMode(.tail)
             if showsArea {

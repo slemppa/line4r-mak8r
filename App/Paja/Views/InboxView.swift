@@ -90,7 +90,7 @@ private struct InboxDay: Identifiable {
     static func group(_ items: [ActivityItem]) -> [InboxDay] {
         var days: [InboxDay] = []
         for item in items {
-            let key = InboxDay.localDay(item.createdAt)
+            let key = DisplayDate.localDay(item.createdAt) ?? item.createdAt
             if days.last?.id == key {
                 days[days.count - 1].items.append(item)
             } else {
@@ -100,24 +100,11 @@ private struct InboxDay: Identifiable {
         return days
     }
 
-    /// ISO-aikaleima → paikallinen `YYYY-MM-DD`.
-    static func localDay(_ iso: String) -> String {
-        guard let date = InboxDay.date(iso) else { return String(iso.prefix(10)) }
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-    }
-
-    static func date(_ iso: String) -> Date? {
-        (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-            ?? (try? Date(iso, strategy: .iso8601))
-    }
-
     static func title(_ day: String) -> String {
-        if day == IssueRow.today { return "Tänään" }
+        if day == DisplayDate.today() { return "Tänään" }
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: yesterday)
-        if day == String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0) { return "Eilen" }
-        return ShortDate.format(day) ?? day
+        if day == DisplayDate.day(yesterday) { return "Eilen" }
+        return DisplayDate.short(day) ?? day
     }
 }
 
@@ -126,8 +113,6 @@ private struct InboxRow: View {
     var item: ActivityItem
     var isUnread: Bool
     var open: () -> Void
-
-    @State private var isHovered = false
 
     var body: some View {
         Button(action: open) {
@@ -152,17 +137,11 @@ private struct InboxRow: View {
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 12)
-            .frame(height: IssueRow.height)
-            .background(isHovered ? Theme.hoverBackground : .clear,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: Theme.rowHeight)
+            .hoverRow()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { isHovered = hovering }
-        }
         .help(item.summary)
     }
 
@@ -179,7 +158,7 @@ private struct InboxRow: View {
     }
 
     private var time: String {
-        guard let date = InboxDay.date(item.createdAt) else { return "" }
+        guard let date = DisplayDate.date(item.createdAt) else { return "" }
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
         return String(format: "klo %d.%02d", c.hour ?? 0, c.minute ?? 0)
     }

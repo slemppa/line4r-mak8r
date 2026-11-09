@@ -19,11 +19,8 @@ struct IssueRow: View {
     @Environment(\.selectedIssueId) private var selectedIssueId
     @Environment(\.issueEdits) private var edits
 
-    nonisolated static let height: CGFloat = 36
     nonisolated static let indent: CGFloat = 26
     nonisolated static let leadingPadding: CGFloat = 12
-
-    @State private var isHovered = false
 
     /// Issue optimistisine muokkauksineen.
     private var issue: Issue { node.issue.applying(edits[node.issue.id]) }
@@ -31,6 +28,8 @@ struct IssueRow: View {
     var body: some View {
         let issue = issue
         let isSelected = selectedIssueId == issue.id
+        // Chipit lasketaan kerran per piirto; ViewThatFits kokeilee samoja malleja eri rajoilla.
+        let chips = chipModels()
         HStack(spacing: 10) {
             PriorityIcon(priority: issue.priority)
             Text(node.issue.identifier)
@@ -48,52 +47,30 @@ struct IssueRow: View {
                 .frame(minWidth: 120, alignment: .leading)
             Spacer(minLength: 0)
             ViewThatFits(in: .horizontal) {
-                chipRow(limit: .max)
-                chipRow(limit: 3)
-                chipRow(limit: 2)
-                chipRow(limit: 1)
+                ChipRow(chips: chips, limit: .max)
+                ChipRow(chips: chips, limit: 3)
+                ChipRow(chips: chips, limit: 2)
+                ChipRow(chips: chips, limit: 1)
                 Color.clear.frame(width: 0, height: 0)
             }
             .layoutPriority(1)
-            Text(IssueRow.shortDate(node.issue.createdAt))
+            Text(DisplayDate.short(node.issue.createdAt) ?? "")
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .frame(width: 44, alignment: .trailing)
+                .fixedSize()
+                .frame(minWidth: 44, alignment: .trailing)
         }
         .padding(.leading, IssueRow.leadingPadding + CGFloat(depth) * IssueRow.indent)
         .padding(.trailing, 12)
-        .frame(height: IssueRow.height)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent.opacity(0.12))
-            } else if isHovered {
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.hoverBackground)
-            }
-        }
+        .frame(height: Theme.rowHeight)
+        .hoverRow(isSelected: isSelected)
         .contentShape(Rectangle())
         .onTapGesture { openIssue?(node.issue.id) }
-        // Korostus heti, ilman animaatiota.
-        .onHover { hovering in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { isHovered = hovering }
-        }
         .help(node.issue.title)
     }
 
-    @ViewBuilder
-    private func chipRow(limit: Int) -> some View {
-        let chips = chipModels()
-        HStack(spacing: 6) {
-            ForEach(chips.prefix(limit)) { chip in
-                Chip(text: chip.text, systemImage: chip.systemImage, dot: chip.dot, tint: chip.tint)
-            }
-        }
-        .fixedSize()
-    }
-
-    private struct ChipModel: Identifiable {
+    fileprivate struct ChipModel: Identifiable {
         var id: String
         var text: String
         var systemImage: String?
@@ -128,35 +105,27 @@ struct IssueRow: View {
             chips.append(ChipModel(id: "cycle", text: cycle,
                                    systemImage: "arrow.trianglehead.2.clockwise.rotate.90"))
         }
-        if let due = node.issue.dueDate, let text = IssueRow.dayText(due) {
-            let overdue = due < IssueRow.today && node.issue.status != .done && node.issue.status != .canceled
+        if let due = node.issue.dueDate, let text = DisplayDate.short(due) {
+            let overdue = due < DisplayDate.today() && node.issue.status != .done && node.issue.status != .canceled
             chips.append(ChipModel(id: "due", text: text, systemImage: "calendar",
                                    tint: overdue ? .red : nil))
         }
         return chips
     }
+}
 
-    // MARK: Päivämäärät
+/// Chipit yhdellä rivillä; `limit` karsii vähiten tärkeät kapeassa tilassa.
+private struct ChipRow: View {
+    var chips: [IssueRow.ChipModel]
+    var limit: Int
 
-    /// ISO-aikaleima → "9.11." paikallisessa ajassa.
-    nonisolated static func shortDate(_ iso: String) -> String {
-        let parsed = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-            ?? (try? Date(iso, strategy: .iso8601))
-        guard let date = parsed else { return "" }
-        let c = Calendar.current.dateComponents([.day, .month], from: date)
-        return "\(c.day ?? 0).\(c.month ?? 0)."
-    }
-
-    /// `YYYY-MM-DD` → "14.11."
-    nonisolated static func dayText(_ day: String) -> String? {
-        let parts = day.split(separator: "-")
-        guard parts.count == 3, let m = Int(parts[1]), let d = Int(parts[2]) else { return nil }
-        return "\(d).\(m)."
-    }
-
-    nonisolated static var today: String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(chips.prefix(limit)) { chip in
+                Chip(text: chip.text, systemImage: chip.systemImage, dot: chip.dot, tint: chip.tint)
+            }
+        }
+        .fixedSize()
     }
 }
 
@@ -306,14 +275,14 @@ struct IssueGroupHeader: View {
                     .frame(width: 10)
                 StatusIcon(status: status)
                 Text(status.title)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Theme.headerFont)
                 Text("\(count)")
                     .font(Theme.rowFont.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
-            .frame(height: 32)
+            .frame(height: Theme.groupHeaderHeight)
             .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -336,7 +305,7 @@ struct EmptyListView: View {
                 .font(.system(size: 26, weight: .light))
                 .foregroundStyle(.tertiary)
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(Theme.headerFont)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

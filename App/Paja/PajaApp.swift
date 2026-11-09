@@ -307,7 +307,7 @@ private struct PlaceholderContent: View {
                 .font(.system(size: 28, weight: .light))
                 .foregroundStyle(.tertiary)
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(Theme.headerFont)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

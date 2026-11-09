@@ -109,7 +109,7 @@ private struct WorkspaceHeader: View {
                 .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
             Text("Paja")
-                .font(.system(size: 13, weight: .semibold))
+                .font(Theme.sectionFont)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
@@ -129,8 +129,6 @@ private struct SidebarRow: View {
     var highlighted = false
     var isActive = false
     var action: () -> Void
-
-    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
@@ -159,22 +157,11 @@ private struct SidebarRow: View {
             .font(Theme.rowFont)
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background {
-                if isActive {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sidebarSelection)
-                } else if isHovered {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.sidebarHover)
-                }
-            }
+            .hoverRow(isSelected: isActive, hover: Theme.sidebarHover, selection: Theme.sidebarSelection)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
-        .onHover { hovering in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { isHovered = hovering }
-        }
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

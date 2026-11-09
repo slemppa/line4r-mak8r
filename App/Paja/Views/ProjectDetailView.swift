@@ -44,6 +44,7 @@ struct ProjectDetailView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .scrollContentBackground(.hidden)
+                .environment(\.markdownCache, loaded.markdown)
                 Divider()
                 ProjectProperties(loaded: loaded)
                     .frame(width: 252)
@@ -61,7 +62,8 @@ struct ProjectDetailView: View {
         guard !Task.isCancelled else { return }
         switch result {
         case .success(let value):
-            loaded = value; error = nil
+            if loaded != value { loaded = value }
+            error = nil
             model.openProjectAreaId = value.detail.area.id
         case .failure(let failure):
             // Projekti on voitu arkistoida toisaalla: palataan listaan.
@@ -71,15 +73,21 @@ struct ProjectDetailView: View {
     }
 }
 
-/// Projektin data ja siitä lasketut arvot (briefin jäsennys tehdään taustasäikeessä).
-struct LoadedProject: Sendable {
+/// Projektin data ja siitä lasketut arvot (briefin ja päätösten Markdown jäsennetään taustasäikeessä).
+struct LoadedProject: Sendable, Hashable {
+    static let emptySection = "Ei vielä kirjoitettu"
+
     var detail: ProjectDetail
     /// Täytetyt vakio-osiot briefin järjestyksessä.
     var filled: [Bool]
     var briefIsEmpty: Bool
+    var markdown: MarkdownCache
 
     init(detail: ProjectDetail) {
         self.detail = detail
+        var markdown = MarkdownCache(detail.decisions.map(\.body))
+        markdown.add(detail.project.brief, emptySectionPlaceholder: Self.emptySection)
+        self.markdown = markdown
         let parsed = Brief.parse(detail.project.brief)
         filled = Brief.sections.map { !(parsed[$0] ?? "").isEmpty }
         briefIsEmpty = detail.project.brief.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -154,7 +162,7 @@ private struct ProjectMainColumn: View {
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
-                MarkdownView(markdown: detail.project.brief, emptySectionPlaceholder: "Ei vielä kirjoitettu")
+                MarkdownView(markdown: detail.project.brief, emptySectionPlaceholder: LoadedProject.emptySection)
             }
 
             SectionTitle(title: "Issuet", detail: "\(IssueGroupRows.count(detail.issueGroups.flatMap(\.issues)))")
@@ -194,7 +202,7 @@ private struct SectionTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(.system(size: 13, weight: .semibold))
+            Text(title).font(Theme.sectionFont)
             if let detail {
                 Text(detail).font(Theme.smallFont.monospacedDigit()).foregroundStyle(.secondary)
             }
@@ -217,7 +225,7 @@ private struct DecisionRow: View {
                 MarkdownView(markdown: comment.body)
                 HStack(spacing: 6) {
                     AuthorBadge(author: comment.author)
-                    if let date = ShortDate.format(comment.createdAt) {
+                    if let date = DisplayDate.short(comment.createdAt) {
                         Text(date).monospacedDigit()
                     }
                 }
@@ -253,8 +261,6 @@ struct DocRow: View {
     var doc: Doc
     var open: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
@@ -263,7 +269,7 @@ struct DocRow: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 16)
                 Text(doc.title.isEmpty ? "(nimetön)" : doc.title)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Theme.headerFont)
                     .lineLimit(1)
                 Text(DocRow.firstLine(doc.body))
                     .font(Theme.rowFont)
@@ -271,20 +277,18 @@ struct DocRow: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 8)
-                if let date = ShortDate.format(doc.updatedAt) {
+                if let date = DisplayDate.short(doc.updatedAt) {
                     Text(date)
                         .font(Theme.smallFont.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 12)
-            .frame(height: 36)
-            .background(isHovered ? Theme.hoverBackground : .clear,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: Theme.rowHeight)
+            .hoverRow()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 
     /// Ensimmäinen ei-tyhjä rivi ilman otsikkomerkkejä.
@@ -325,7 +329,7 @@ private struct ProjectProperties: View {
                 }
                 PropertyRow(title: "Target") {
                     Image(systemName: "calendar").foregroundStyle(.secondary)
-                    Text(ShortDate.format(project.targetDate) ?? "–").monospacedDigit()
+                    Text(DisplayDate.short(project.targetDate) ?? "–").monospacedDigit()
                 }
 
                 Divider().padding(.vertical, 12)
@@ -349,8 +353,8 @@ private struct ProjectProperties: View {
                 Divider().padding(.vertical, 12)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if let created = ShortDate.format(project.createdAt) { Text("Luotu \(created)") }
-                    if let updated = ShortDate.format(project.updatedAt) { Text("Päivitetty \(updated)") }
+                    if let created = DisplayDate.short(project.createdAt) { Text("Luotu \(created)") }
+                    if let updated = DisplayDate.short(project.updatedAt) { Text("Päivitetty \(updated)") }
                 }
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.tertiary)

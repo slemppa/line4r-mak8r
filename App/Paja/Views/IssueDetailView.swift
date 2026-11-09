@@ -8,6 +8,8 @@ struct IssueDetailView: View {
 
     @Environment(AppModel.self) private var model
     @State private var detail: IssueDetail?
+    /// Kuvaus ja kommentit esirenderöitynä (jäsennetään latauksessa taustasäikeessä).
+    @State private var markdown = MarkdownCache()
     @State private var error: String?
 
     var body: some View {
@@ -43,6 +45,7 @@ struct IssueDetailView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .scrollContentBackground(.hidden)
+                .environment(\.markdownCache, markdown)
                 Divider()
                 IssueProperties(detail: detail, issue: issue)
                     .frame(width: 252)
@@ -56,12 +59,17 @@ struct IssueDetailView: View {
 
     private func load() async {
         let id = issueId
-        let result = await model.store.loadInBackground { try $0.issueDetail(id: id) }
+        let result = await model.store.loadInBackground { store -> (IssueDetail, MarkdownCache) in
+            let detail = try store.issueDetail(id: id)
+            return (detail, MarkdownCache([detail.node.issue.description] + detail.comments.map(\.body)))
+        }
         guard !Task.isCancelled else { return }
         switch result {
-        case .success(let value):
+        case .success(let (value, rendered)):
             if value.node.issue.archivedAt != nil, detail != nil { model.back(); return }
-            detail = value; error = nil
+            if detail != value { detail = value }
+            if markdown != rendered { markdown = rendered }
+            error = nil
             model.openIssue = value.node.issue.applying(model.edits[id])
         case .failure(let failure):
             // Issue on voitu arkistoida toisaalla: palataan.
@@ -269,7 +277,7 @@ struct CommentView: View {
                     if comment.kind != .note {
                         KindTag(kind: comment.kind)
                     }
-                    if let date = ShortDate.format(comment.createdAt) {
+                    if let date = DisplayDate.short(comment.createdAt) {
                         Text(date).monospacedDigit().foregroundStyle(.tertiary)
                     }
                     Spacer(minLength: 0)
@@ -450,16 +458,16 @@ private struct IssueProperties: View {
                 if let due = issue.dueDate {
                     StaticProperty(title: "Eräpäivä") {
                         Image(systemName: "calendar").foregroundStyle(.secondary)
-                        Text(ShortDate.format(due) ?? due).monospacedDigit()
+                        Text(DisplayDate.short(due) ?? due).monospacedDigit()
                     }
                 }
 
                 Divider().padding(.vertical, 12)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if let created = ShortDate.format(issue.createdAt) { Text("Luotu \(created)") }
-                    if let updated = ShortDate.format(issue.updatedAt) { Text("Päivitetty \(updated)") }
-                    if let completed = ShortDate.format(issue.completedAt) { Text("Valmis \(completed)") }
+                    if let created = DisplayDate.short(issue.createdAt) { Text("Luotu \(created)") }
+                    if let updated = DisplayDate.short(issue.updatedAt) { Text("Päivitetty \(updated)") }
+                    if let completed = DisplayDate.short(issue.completedAt) { Text("Valmis \(completed)") }
                 }
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.tertiary)
@@ -483,8 +491,6 @@ private struct PropertyMenu<Items: View, Value: View>: View {
     @ViewBuilder var items: Items
     @ViewBuilder var label: Value
 
-    @State private var isHovered = false
-
     var body: some View {
         HStack(spacing: 0) {
             Text(title)
@@ -497,8 +503,7 @@ private struct PropertyMenu<Items: View, Value: View>: View {
                     .lineLimit(1)
                     .padding(.horizontal, 6)
                     .frame(height: 26)
-                    .background(isHovered ? Theme.hoverBackground : .clear,
-                                in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .hoverRow()
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)
@@ -506,7 +511,6 @@ private struct PropertyMenu<Items: View, Value: View>: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .padding(.leading, -6)
-            .onHover { isHovered = $0 }
             .help(help)
             Spacer(minLength: 0)
         }
@@ -541,7 +545,7 @@ struct SectionHeading<Actions: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            Text(title).font(.system(size: 13, weight: .semibold))
+            Text(title).font(Theme.sectionFont)
             if let detail {
                 Text(detail).font(Theme.smallFont.monospacedDigit()).foregroundStyle(.secondary)
             }

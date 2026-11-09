@@ -11,12 +11,19 @@ enum Theme {
     static let rowFont = Font.system(size: 13)
     /// Toissijainen pieni teksti (tunnisteet, päivämäärät, lukumäärät).
     static let smallFont = Font.system(size: 11.5)
-    /// Paneelin otsikkopalkin fontti.
+    /// Otsikkopalkin, ryhmäotsikoiden ja rivien nimien fontti (13 pt medium).
     static let headerFont = Font.system(size: 13, weight: .medium)
+    /// Osion otsikko (13 pt semibold).
+    static let sectionFont = Font.system(size: 13, weight: .semibold)
 
     // MARK: Mitat
 
-    static let rowHeight: CGFloat = 32
+    /// Issue-, dokumentti- ja Inbox-rivit.
+    static let rowHeight: CGFloat = 36
+    /// Ryhmäotsikko (tila, Shaping-ryhmä).
+    static let groupHeaderHeight: CGFloat = 32
+    /// Projektirivit (Projects-taulukko, Shaping).
+    static let projectRowHeight: CGFloat = 44
     static let headerHeight: CGFloat = 42
     static let panelRadius: CGFloat = 10
     /// Sisältöpaneelin etäisyys ikkunan reunoista.
@@ -60,13 +67,17 @@ enum Theme {
     /// Alueen oletusikoni, kun `icon` on tyhjä tai ei ole kelvollinen SF Symbol.
     static let defaultAreaSymbol = "square.grid.2x2"
 
+    /// Tarkistetut ikonit: `NSImage`-haku tehdään kerran per nimi, ei jokaisella piirrolla.
+    @MainActor private static var areaSymbols: [String: String] = [:]
+
     /// Alueen `icon`-kenttä on SF Symbol -nimi (esim. `pawprint`). Emojeja ei näytetä.
-    static func areaSymbol(_ icon: String) -> String {
+    @MainActor static func areaSymbol(_ icon: String) -> String {
+        if let cached = areaSymbols[icon] { return cached }
         let name = icon.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil else {
-            return defaultAreaSymbol
-        }
-        return name
+        let symbol = !name.isEmpty && NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
+            ? name : defaultAreaSymbol
+        areaSymbols[icon] = symbol
+        return symbol
     }
 
     /// Vaalean ja tumman tilan mukaan vaihtuva väri.
@@ -138,5 +149,42 @@ struct PanelHeader<Trailing: View>: View {
 extension PanelHeader where Trailing == EmptyView {
     init(crumbs: [String], title: String) {
         self.init(crumbs: crumbs, title: title) { EmptyView() }
+    }
+}
+
+// MARK: - Hover
+
+/// Rivin hover- ja valintatausta. Korostus vaihtuu heti, ilman animaatiota, kaikissa listoissa samoin.
+struct HoverRow: ViewModifier {
+    var isSelected = false
+    var hover: Color = Theme.hoverBackground
+    var selection: Color = Theme.accent.opacity(0.12)
+    var cornerRadius: CGFloat = 6
+
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                if isSelected {
+                    shape.fill(selection)
+                } else if isHovered {
+                    shape.fill(hover)
+                }
+            }
+            .onHover { hovering in
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { isHovered = hovering }
+            }
+    }
+}
+
+extension View {
+    /// Rivin hover-korostus (ks. `HoverRow`).
+    func hoverRow(isSelected: Bool = false, hover: Color = Theme.hoverBackground,
+                  selection: Color = Theme.accent.opacity(0.12), cornerRadius: CGFloat = 6) -> some View {
+        modifier(HoverRow(isSelected: isSelected, hover: hover, selection: selection, cornerRadius: cornerRadius))
     }
 }

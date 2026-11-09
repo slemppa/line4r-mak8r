@@ -94,12 +94,12 @@ private struct ShapingGroupHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             ProjectStatusIcon(status: status, size: 13)
-            Text(status.title).font(.system(size: 13, weight: .medium))
+            Text(status.title).font(Theme.headerFont)
             Text("\(count)").font(Theme.rowFont.monospacedDigit()).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .frame(height: 32)
+        .frame(height: Theme.groupHeaderHeight)
         .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .padding(.top, 4)
         .padding(.bottom, 2)
@@ -111,14 +111,12 @@ private struct ShapingRowView: View {
     var area: Area?
     var open: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
                 ProjectStatusIcon(status: item.project.status)
                 Text(item.project.name)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Theme.headerFont)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 12)
@@ -134,13 +132,11 @@ private struct ShapingRowView: View {
                     .frame(width: 64, alignment: .trailing)
             }
             .padding(.horizontal, 12)
-            .frame(height: 40)
-            .background(isHovered ? Theme.hoverBackground : .clear,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(height: Theme.projectRowHeight)
+            .hoverRow()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
         .help(item.missing.isEmpty ? "Brief on valmis" : "Puuttuu: " + item.missing.joined(separator: ", "))
     }
 }

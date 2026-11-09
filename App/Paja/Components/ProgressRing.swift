@@ -49,25 +49,15 @@ struct ProjectStatusIcon: View {
                 Circle().fill(color).padding(size * 0.22)
             case .done, .canceled:
                 Circle().fill(color)
+                // Merkki paneelin taustavärillä kuten StatusIconissa: harmaalla pohjalla valkoinen
+                // katoaisi tummassa tilassa.
                 Image(systemName: status == .done ? "checkmark" : "xmark")
                     .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.panelBackground)
             }
         }
         .frame(width: size, height: size)
         .accessibilityLabel(status.title)
-    }
-}
-
-/// Päivämäärät suomalaisittain lyhyesti: "29.11." tänä vuonna, muuten "29.11.2027".
-/// Hyväksyy sekä `YYYY-MM-DD` että ISO8601-aikaleiman.
-enum ShortDate {
-    static func format(_ text: String?, today: Date = Date()) -> String? {
-        guard let text, text.count >= 10 else { return nil }
-        let parts = text.prefix(10).split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        let year = Calendar.current.component(.year, from: today)
-        return parts[0] == year ? "\(parts[2]).\(parts[1])." : "\(parts[2]).\(parts[1]).\(parts[0])"
     }
 }
 

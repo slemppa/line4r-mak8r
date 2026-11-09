@@ -65,6 +65,7 @@ struct DocView: View {
 
     @Environment(AppModel.self) private var model
     @State private var doc: Doc?
+    @State private var markdown = MarkdownCache()
 
     var body: some View {
         let doc = doc ?? initial
@@ -79,7 +80,7 @@ struct DocView: View {
                         .tracking(-0.4)
                         .textSelection(.enabled)
                         .padding(.bottom, 6)
-                    if let updated = ShortDate.format(doc.updatedAt) {
+                    if let updated = DisplayDate.short(doc.updatedAt) {
                         Text("Päivitetty \(updated)")
                             .font(Theme.smallFont.monospacedDigit())
                             .foregroundStyle(.tertiary)
@@ -98,14 +99,23 @@ struct DocView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollContentBackground(.hidden)
+            .environment(\.markdownCache, markdown)
         }
         .task(id: model.revision) {
-            let id = docId
-            let result = await model.store.loadInBackground { try $0.doc(id: id) }
+            let id = docId, current = doc, cached = markdown
+            let result = await model.store.loadInBackground { store -> (Doc, MarkdownCache) in
+                let doc = try store.doc(id: id)
+                // Sama sisältö: ei jäsennetä uudelleen.
+                if doc == current, cached[doc.body, nil] != nil { return (doc, cached) }
+                return (doc, MarkdownCache([doc.body]))
+            }
             guard !Task.isCancelled else { return }
             switch result {
-            case .success(let value):
-                if value.archivedAt != nil { onBack() } else { self.doc = value }
+            case .success(let (value, rendered)):
+                if value.archivedAt != nil { onBack(); return }
+                // Muuttumaton dokumentti ei aiheuta uutta piirtoa.
+                if self.doc != value { self.doc = value }
+                if markdown != rendered { markdown = rendered }
             case .failure(let failure):
                 if case StoreError.notFound = failure { onBack() }
             }

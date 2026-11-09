@@ -57,7 +57,7 @@ struct CyclesView: View {
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 12)
-                            .frame(height: IssueRow.height)
+                            .frame(height: Theme.rowHeight)
                     } else {
                         IssueGroupRows(groups: section.groups, areas: model.areasById, collapsed: $collapsed,
                                        keyPrefix: section.keyPrefix, showsCycle: false)
@@ -139,12 +139,12 @@ struct CycleSection: Identifiable, Sendable {
     var keyPrefix: String { cycle.id + "/" }
 
     var dateRange: String {
-        "\(IssueRow.dayText(cycle.startsOn) ?? cycle.startsOn) – \(IssueRow.dayText(cycle.endsOn) ?? cycle.endsOn)"
+        "\(DisplayDate.short(cycle.startsOn) ?? cycle.startsOn) – \(DisplayDate.short(cycle.endsOn) ?? cycle.endsOn)"
     }
 
     /// Nykyinen ja tulevat cyclet; issuet haetaan kerran ja jaetaan cyclen mukaan.
     static func load(_ store: Store) throws -> [CycleSection] {
-        let today = IssueRow.today
+        let today = DisplayDate.today()
         let current = try store.currentCycle()
         let cycles = try store.cycles().filter { $0.endsOn >= today }
         guard !cycles.isEmpty else { return [] }
