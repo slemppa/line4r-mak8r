@@ -41,7 +41,7 @@ Nykyinen Node.js-versio (server.js, web-UI, mcp-server.js) toimii, mutta Sami ha
 
 ## Tietomalli
 
-- **Alue** (Linearin "team"): nimi, tunnus (esim. SISU, 2–5 kirjainta), väri, emoji/ikoni, järjestys, juokseva issuelaskuri. Alkuperäiset alueet ovat Ihmi (nykyinen tunnus IHM), Arkimatka, Sisu the Hedgehog ja YouTube. Sami voi lisätä uusia.
+- **Alue** (Linearin "team"): nimi, tunnus (esim. SISU, 2–5 kirjainta), väri, ikoni (SF Symbol -nimi), järjestys, juokseva issuelaskuri. Alkuperäiset alueet ovat Ihmi (nykyinen tunnus IHM), Arkimatka, Sisu the Hedgehog ja YouTube. Sami voi lisätä uusia.
 - **Projekti** (pitch): kuuluu alueeseen. Siihen kuuluvat nimi, tila (Backlog, Shaping, Shaped, In Progress, Done, Canceled), appetite (esim. "2 viikkoa", "6 viikkoa"), tavoitepäivä ja **brief**. Brief on markdown-dokumentti, jolla on vakio-osiot Ongelma, Appetite, Scope, Ei scopessa, Valmis kun, Riippuvuudet ja Avoimet kysymykset. Projektin eteneminen on valmiiden issuiden osuus.
 - **Issue**: kuuluu alueeseen ja valinnaisesti projektiin ja cycleen. Siihen kuuluvat tunniste (ALUE-numero), otsikko, kuvaus (markdown), tila (Backlog, Todo, In Progress, In Review, Done, Canceled), prioriteetti (ei / urgent / high / medium / low), labelit, eräpäivä ja valinnainen yläissue (alaissuet).
 - **Kommentti**: issueen tai projektiin liittyvä markdown-teksti, tekijä (Sami tai Claude) ja laji: `note` (tavallinen), `decision` (päätös) tai `progress` (session yhteenveto: mitä tehtiin). Claude tallentaa session päätteeksi `progress`-kommentin ja tehdyt päätökset erillisinä `decision`-kommentteina. *Minun valintani:* päätökset ovat kommentteja, joilla on laji, eivät oma taulunsa. Näin `get_area_overview` voi palauttaa viimeisimmät päätökset lyhyesti, eikä mukaan tule kohinaa.
@@ -65,7 +65,7 @@ Sivupalkki: Line4r ▾, Inbox (Clauden tekemät muutokset, uusin ensin, lukematt
 
 Kevyet muokkaukset sovelluksessa: tilan, prioriteetin, cyclen ja projektin vaihto (valikolla tai pikanäppäimellä), uuden issuen, projektin tai alueen luonti, tekstin pikakorjaus ja kommentin lisäys. Komentopaletti ⌘K ja pikanäppäimet Linearin tapaan (C = uusi issue, J/K = liiku, Enter = avaa).
 
-Ulkoasu: järjestelmäfontti (SF Pro), vaalea ja tumma teema, läpikuultava sivupalkki, kriittisesti vaimennetut jouset (damping 1.0) siirtymissä ja reduced motion -tuki. Seurataan apple-design-skillin periaatteita.
+Ulkoasu: ei emojeja missään; ikonikirjasto on SF Symbols (Sami). Järjestelmäfontti (SF Pro), vaalea ja tumma teema, läpikuultava sivupalkki, kriittisesti vaimennetut jouset (damping 1.0) siirtymissä ja reduced motion -tuki. Seurataan apple-design-skillin periaatteita.
 
 ## MCP (Clauden rajapinta)
 
