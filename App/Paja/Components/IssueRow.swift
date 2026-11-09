@@ -33,14 +33,17 @@ struct IssueRow: View {
                 .foregroundStyle(node.issue.status == .canceled ? .secondary : .primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
+                // Otsikolle jää aina vähintään tämä; chipit saavat loput ja karsiutuvat ensin.
+                .frame(minWidth: 120, alignment: .leading)
+            Spacer(minLength: 0)
             ViewThatFits(in: .horizontal) {
                 chipRow(limit: .max)
+                chipRow(limit: 3)
                 chipRow(limit: 2)
                 chipRow(limit: 1)
-                Color.clear.frame(width: 0)
+                Color.clear.frame(width: 0, height: 0)
             }
+            .layoutPriority(1)
             Text(IssueRow.shortDate(node.issue.createdAt))
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -182,8 +185,9 @@ struct IssueGroupRows: View {
     var showsCycle = true
 
     var body: some View {
-        ForEach(groups) { group in
-            let key = keyPrefix + group.status.rawValue
+        // Tunnisteena etuliite + tila: samassa `LazyVStack`issa voi olla useita ryhmäjoukkoja
+        // (esim. kaksi cycleä), joissa on samat tilat, ja päällekkäiset id:t rikkovat listan.
+        ForEach(groups.map { (keyPrefix + $0.status.rawValue, $0) }, id: \.0) { key, group in
             let isCollapsed = collapsed.contains(key)
             IssueGroupHeader(status: group.status, count: IssueGroupRows.count(group.issues),
                              isCollapsed: isCollapsed) {
