@@ -449,12 +449,16 @@ async function handle(msg) {
   }
 }
 
+const pending = new Set();
 const rl = readline.createInterface({ input: process.stdin });
 rl.on('line', (line) => {
   if (!line.trim()) return;
   let msg;
   try { msg = JSON.parse(line); } catch { return send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
-  for (const m of [].concat(msg)) handle(m).catch((e) => log(e.stack));
+  for (const m of [].concat(msg)) {
+    const job = handle(m).catch((e) => log(e.stack)).finally(() => pending.delete(job));
+    pending.add(job);
+  }
 });
-rl.on('close', () => process.exit(0));
+rl.on('close', async () => { await Promise.all(pending); process.exit(0); });
 log(`valmis (${BASE})`);
