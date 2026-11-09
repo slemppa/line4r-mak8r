@@ -15,7 +15,10 @@ struct MyIssuesView: View {
         }
         .task(id: IssueLoadKey(tab: tab, revision: model.revision)) {
             let store = model.store, tab = tab
-            state = await IssueLoadState.load(previous: state) { try store.myIssues(tab: tab) }
+            let loaded = await IssueLoadState.load(previous: state) { try store.myIssues(tab: tab) }
+            // Välilehti tai revisio on ehtinyt vaihtua: vanhentunut tulos ei saa korvata uutta.
+            guard !Task.isCancelled else { return }
+            state = loaded
         }
     }
 }

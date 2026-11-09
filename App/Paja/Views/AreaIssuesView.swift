@@ -17,9 +17,11 @@ struct AreaIssuesView: View {
         }
         .task(id: IssueLoadKey(tab: tab, revision: model.revision, scope: areaId)) {
             let store = model.store, tab = tab, areaId = areaId
-            state = await IssueLoadState.load(previous: state, scope: areaId) {
+            let loaded = await IssueLoadState.load(previous: state, scope: areaId) {
                 try store.areaIssues(areaId: areaId, tab: tab)
             }
+            guard !Task.isCancelled else { return }
+            state = loaded
         }
     }
 }

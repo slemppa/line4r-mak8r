@@ -30,6 +30,7 @@ struct CyclesView: View {
             let result = await Task.detached(priority: .userInitiated) {
                 Result { try CycleSection.load(store) }
             }.value
+            guard !Task.isCancelled else { return }
             switch result {
             case .success(let loaded):
                 for section in loaded where !collapsedDefaultsApplied.contains(section.id) {

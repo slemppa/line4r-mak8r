@@ -6,7 +6,8 @@ import SwiftUI
 /// PNG-kuvaksi kahden sekunnin kuluttua ja sulkeutuu. Ei vaadi näytön tallennuslupaa, joten
 /// ulkoasun voi tarkistaa skriptistä. `PAJA_APPEARANCE=dark|light` pakottaa teeman ja
 /// `PAJA_SELECTION` (esim. `cycles`, `area-issues:SISU`) valitsee näkymän, `PAJA_OPEN_ISSUE` avaa issuen
-/// ja `PAJA_PALETTE` ⌘K-paletin. `PAJA_KEYS` lähettää näppäinpainalluksia ennen kuvaa (ks. `type`).
+/// ja `PAJA_PALETTE` ⌘K-paletin. `PAJA_OPEN_PROJECT=<nimi>` avaa projektin ja `PAJA_OPEN_DOC=<otsikko>`
+/// sen dokumentin kerran ennen kuvaa (ei jokaisella latauksella, jotta Takaisin toimii). `PAJA_KEYS` lähettää näppäinpainalluksia ennen kuvaa (ks. `type`).
 @MainActor
 enum DebugSnapshot {
     static func scheduleIfRequested(model: AppModel) {
@@ -29,6 +30,9 @@ enum DebugSnapshot {
             if let identifier = env["PAJA_OPEN_ISSUE"], !identifier.isEmpty,
                case .success(let issue) = await model.store.loadInBackground({ try $0.issue(identifier: identifier) }) {
                 model.open(.issue(issue.id), backTitle: model.selectionTitle)
+            }
+            if let name = env["PAJA_OPEN_PROJECT"], !name.isEmpty {
+                await openProject(named: name, doc: env["PAJA_OPEN_DOC"], model: model)
             }
             if env["PAJA_PALETTE"] != nil { model.isPaletteOpen = true }
             if let keys = env["PAJA_KEYS"], !keys.isEmpty {
@@ -126,6 +130,21 @@ enum DebugSnapshot {
             }
         }
         try? await Task.sleep(for: .milliseconds(500))
+    }
+
+    private static func openProject(named name: String, doc title: String?, model: AppModel) async {
+        let result = await model.store.loadInBackground { store -> ProjectDetail? in
+            guard let row = try store.projectRows(areaId: nil).first(where: { $0.project.name == name }) else {
+                return nil
+            }
+            return try store.projectDetail(id: row.id)
+        }
+        guard case .success(let detail?) = result else { return }
+        model.open(.project(detail.project.id), backTitle: model.selectionTitle)
+        if let title, let doc = detail.docs.first(where: { $0.title == title }) {
+            model.open(.doc(doc, crumbs: ["Paja", detail.area.name, detail.project.name]),
+                       backTitle: detail.project.name)
+        }
     }
 
     private static func sidebarItem(_ text: String, areas: [PajaCore.Area]) -> SidebarItem? {

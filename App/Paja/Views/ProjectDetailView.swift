@@ -57,16 +57,12 @@ struct ProjectDetailView: View {
 
     private func load() async {
         let id = projectId
-        switch await model.store.loadInBackground({ try LoadedProject(detail: $0.projectDetail(id: id)) }) {
+        let result = await model.store.loadInBackground { try LoadedProject(detail: $0.projectDetail(id: id)) }
+        guard !Task.isCancelled else { return }
+        switch result {
         case .success(let value):
-            let first = loaded == nil
             loaded = value; error = nil
             model.openProjectAreaId = value.detail.area.id
-            // Kehitys: `PAJA_OPEN_DOC=<otsikko>` avaa projektin dokumentin (kuvakaappaukset).
-            if first, let title = ProcessInfo.processInfo.environment["PAJA_OPEN_DOC"],
-               let doc = value.detail.docs.first(where: { $0.title == title }) {
-                openDoc(doc)
-            }
         case .failure(let failure):
             // Projekti on voitu arkistoida toisaalla: palataan listaan.
             if case StoreError.notFound = failure, loaded != nil { model.back(); return }

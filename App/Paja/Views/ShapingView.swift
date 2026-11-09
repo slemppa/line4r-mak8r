@@ -25,7 +25,9 @@ struct ShapingView: View {
             content
         }
         .task(id: model.revision) {
-            switch await model.store.loadInBackground({ try ShapingItem.load($0) }) {
+            let result = await model.store.loadInBackground { try ShapingItem.load($0) }
+            guard !Task.isCancelled else { return }
+            switch result {
             case .success(let value): items = value; error = nil
             case .failure(let failure): error = "\(failure)"
             }

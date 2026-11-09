@@ -55,7 +55,9 @@ struct InboxView: View {
 
     private func load() async {
         let since = Date().addingTimeInterval(-InboxView.window)
-        switch await model.store.loadInBackground({ try $0.inbox(since: since) }) {
+        let result = await model.store.loadInBackground { try $0.inbox(since: since) }
+        guard !Task.isCancelled else { return }
+        switch result {
         case .success(let value):
             let unread = value.filter { $0.readAt == nil }.map(\.id)
             unseen.formUnion(unread)

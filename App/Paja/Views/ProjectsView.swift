@@ -30,14 +30,10 @@ struct ProjectsView: View {
         }
         .task(id: ProjectLoadKey(scope: areaId ?? "", revision: model.revision)) {
             let areaId = areaId
-            switch await model.store.loadInBackground({ try $0.projectRows(areaId: areaId) }) {
-            case .success(let value):
-                rows = value; error = nil
-                // Kehitys: `PAJA_OPEN_PROJECT=<nimi>` avaa projektin (kuvakaappaukset).
-                if let name = ProcessInfo.processInfo.environment["PAJA_OPEN_PROJECT"],
-                   let row = value.first(where: { $0.project.name == name }) {
-                    onOpen(row.id)
-                }
+            let result = await model.store.loadInBackground { try $0.projectRows(areaId: areaId) }
+            guard !Task.isCancelled else { return }
+            switch result {
+            case .success(let value): rows = value; error = nil
             case .failure(let failure): error = "\(failure)"
             }
         }

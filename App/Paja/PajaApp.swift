@@ -4,7 +4,7 @@ import SwiftUI
 
 @main
 struct PajaApp: App {
-    @State private var launch = Launch.open()
+    @State private var launch: Launch = .loading
 
     var body: some Scene {
         Window("Paja", id: "main") {
@@ -18,6 +18,10 @@ struct PajaApp: App {
                     }
             case .failed(let message):
                 LaunchErrorView(message: message)
+            case .loading:
+                Theme.windowBackground
+                    .frame(minWidth: 760, minHeight: 480)
+                    .task { launch = await Launch.open() }
             }
         }
         .windowStyle(.hiddenTitleBar)
@@ -53,6 +57,7 @@ private struct PajaCommands: Commands {
 
 /// Tietokannan avauksen tulos.
 private enum Launch {
+    case loading
     case ready(AppModel)
     case failed(String)
 
@@ -60,9 +65,9 @@ private enum Launch {
         if case .ready(let model) = self { model } else { nil }
     }
 
-    @MainActor static func open() -> Launch {
+    @MainActor static func open() async -> Launch {
         do {
-            return .ready(try AppModel.open())
+            return .ready(try await AppModel.open())
         } catch {
             return .failed("Tietokantaa ei voitu avata (\(AppModel.databasePath())): \(error)")
         }

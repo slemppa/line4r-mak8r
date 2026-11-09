@@ -28,11 +28,10 @@ struct SidebarSnapshot: Sendable {
     var currentCycle: Cycle?
 
     static func load(_ store: Store) throws -> SidebarSnapshot {
-        func count(_ nodes: [IssueNode]) -> Int { nodes.reduce(0) { $0 + 1 + count($1.children) } }
-        return SidebarSnapshot(
+        SidebarSnapshot(
             areas: try store.areas(),
             unreadInbox: try store.unreadInboxCount(),
-            myIssuesCount: try store.myIssues(tab: .active).reduce(0) { $0 + count($1.issues) },
+            myIssuesCount: try store.issueCount(tab: .active),
             shapingCount: try store.shapingRows().count,
             currentCycle: try store.currentCycle())
     }
@@ -90,7 +89,8 @@ final class AppModel {
     let store: Store
 
     @ObservationIgnored private var observer: ChangeObserver?
-    @ObservationIgnored private var reloadGeneration = 0
+    /// Käynnissä oleva sivupalkin lataus; uusi lataus peruu edellisen.
+    @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var started = false
 
     init(store: Store) {
@@ -105,9 +105,12 @@ final class AppModel {
         return Store.defaultPath()
     }
 
-    /// Avaa tietokannan. Virhe näytetään käynnistysnäkymässä.
-    static func open() throws -> AppModel {
-        AppModel(store: try Store(path: databasePath()))
+    /// Avaa tietokannan taustasäikeessä (yhteys ja migraatiot eivät jumita käynnistystä).
+    /// Virhe näytetään käynnistysnäkymässä.
+    static func open() async throws -> AppModel {
+        let path = databasePath()
+        let store = try await Task.detached(priority: .userInitiated) { try Store(path: path) }.value
+        return AppModel(store: store)
     }
 
     var selectedArea: Area? {
@@ -115,14 +118,15 @@ final class AppModel {
     }
 
     /// Ajetaan kerran, kun ikkuna tulee näkyviin: vanhan datan tuonti, ensimmäinen lataus ja
-    /// muutosten kuuntelu.
+    /// muutosten kuuntelu. Vanha data tuodaan vain oletuskantaan, ei `PAJA_DB`-kantoihin.
     func start() async {
         guard !started else { return }
         started = true
         let store = store
         let jsonPath = LegacyImport.defaultLegacyPath
+        let importsLegacy = LegacyImport.appliesTo(databasePath: store.path)
         let importError: String? = await Task.detached(priority: .userInitiated) {
-            guard FileManager.default.fileExists(atPath: jsonPath) else { return nil }
+            guard importsLegacy, FileManager.default.fileExists(atPath: jsonPath) else { return nil }
             do {
                 _ = try LegacyImport.run(jsonPath: jsonPath, into: store)
                 return nil
@@ -131,23 +135,32 @@ final class AppModel {
             }
         }.value
 
-        observer = ChangeObserver(store: store) { [weak self] in
-            Task { @MainActor in await self?.reload() }
-        }
+        // Kuuntelijan alustus lukee tietokantaa: tehdään taustasäikeessä.
+        observer = await Task.detached(priority: .userInitiated) { [weak self] in
+            ChangeObserver(store: store) { [weak self] in
+                Task { @MainActor in await self?.reload() }
+            }
+        }.value
         await reload()
         if let importError { loadError = importError }
     }
 
-    /// Lataa näkymädatan taustasäikeessä ja vie tuloksen pääsäikeeseen. Jos uusi lataus
-    /// alkaa ennen kuin edellinen valmistuu, vanhan tulos hylätään.
+    /// Muutoksen jälkeen: `revision` kasvaa heti, jolloin näkymät alkavat ladata omaa dataansa
+    /// samaan aikaan kuin sivupalkki. Uusi lataus peruu edellisen, ja peruttu tulos hylätään.
     func reload() async {
-        reloadGeneration += 1
-        let generation = reloadGeneration
+        reloadTask?.cancel()
+        revision += 1
+        let task = Task { await loadSidebar() }
+        reloadTask = task
+        await task.value
+    }
+
+    private func loadSidebar() async {
         let store = store
         let result = await Task.detached(priority: .userInitiated) {
             Result { try SidebarSnapshot.load(store) }
         }.value
-        guard generation == reloadGeneration else { return }
+        guard !Task.isCancelled else { return }
         switch result {
         case .success(let snapshot):
             areas = snapshot.areas
@@ -156,7 +169,6 @@ final class AppModel {
             shapingCount = snapshot.shapingCount
             currentCycle = snapshot.currentCycle
             loadError = nil
-            revision += 1
             // Valittu alue on voitu arkistoida toisaalla.
             if let id = selection.areaId, !snapshot.areas.contains(where: { $0.id == id }) {
                 selection = .myIssues

@@ -19,7 +19,9 @@ struct AreaDocsScreen: View {
         }
         .task(id: ProjectLoadKey(scope: areaId, revision: model.revision)) {
             let areaId = areaId
-            switch await model.store.loadInBackground({ try $0.docs(areaId: areaId) }) {
+            let result = await model.store.loadInBackground { try $0.docs(areaId: areaId) }
+            guard !Task.isCancelled else { return }
+            switch result {
             case .success(let value): docs = value; error = nil
             case .failure(let failure): error = "\(failure)"
             }
@@ -99,7 +101,9 @@ struct DocView: View {
         }
         .task(id: model.revision) {
             let id = docId
-            switch await model.store.loadInBackground({ try $0.doc(id: id) }) {
+            let result = await model.store.loadInBackground { try $0.doc(id: id) }
+            guard !Task.isCancelled else { return }
+            switch result {
             case .success(let value):
                 if value.archivedAt != nil { onBack() } else { self.doc = value }
             case .failure(let failure):

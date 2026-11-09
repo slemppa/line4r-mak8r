@@ -56,7 +56,9 @@ struct IssueDetailView: View {
 
     private func load() async {
         let id = issueId
-        switch await model.store.loadInBackground({ try $0.issueDetail(id: id) }) {
+        let result = await model.store.loadInBackground { try $0.issueDetail(id: id) }
+        guard !Task.isCancelled else { return }
+        switch result {
         case .success(let value):
             if value.node.issue.archivedAt != nil, detail != nil { model.back(); return }
             detail = value; error = nil
