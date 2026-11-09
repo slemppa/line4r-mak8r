@@ -31,6 +31,13 @@ public enum LegacyImport {
         return base.appendingPathComponent("Line4r/data.json").path
     }()
 
+    /// Tuodaanko vanha data tähän kantaan: vain oletuskantaan. `PAJA_DB`:llä avatut kehitys- ja
+    /// testikannat eivät saa oikeaa dataa.
+    public static func appliesTo(databasePath: String, defaultPath: String = Store.defaultPath()) -> Bool {
+        URL(fileURLWithPath: databasePath).standardizedFileURL.path
+            == URL(fileURLWithPath: defaultPath).standardizedFileURL.path
+    }
+
     public static func run(jsonPath: String, into store: Store) throws -> ImportReport {
         var report = ImportReport()
         if try store.read({ db in try !db.query("SELECT 1 AS x FROM meta WHERE key = ?", [.text(metaKey)]).isEmpty }) {

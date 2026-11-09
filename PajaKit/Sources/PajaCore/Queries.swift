@@ -120,6 +120,17 @@ extension Store {
         try read { db in try Store.issueGroups(db, areaId: nil, tab: tab) }
     }
 
+    /// Välilehden issueiden määrä (sama kuin `myIssues`/`areaIssues`-puun solmujen määrä) yhdellä
+    /// COUNT-kyselyllä. Sivupalkin lukumäärää varten, ettei koko puuta rakenneta.
+    public func issueCount(areaId: String? = nil, tab: IssueTab) throws -> Int {
+        let statuses = tab.statuses
+        var sql = "SELECT COUNT(*) AS n FROM issues WHERE archivedAt IS NULL AND status IN ("
+            + statuses.map { _ in "?" }.joined(separator: ", ") + ")"
+        var args: [SQLValue] = statuses.map { .text($0.rawValue) }
+        if let areaId { sql += " AND areaId = ?"; args.append(.text(areaId)) }
+        return try read { db in try db.query(sql, args).first?["n"] ?? 0 }
+    }
+
     /// Yhden alueen issuet välilehden mukaan.
     public func areaIssues(areaId: String, tab: IssueTab) throws -> [IssueGroup] {
         try read { db in try Store.issueGroups(db, areaId: areaId, tab: tab) }

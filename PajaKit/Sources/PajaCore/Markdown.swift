@@ -110,3 +110,59 @@ public enum MarkdownBlock: Hashable, Sendable {
         return .listItem(marker: .number(number), text: String(rest.dropFirst(2)), indent: indent)
     }
 }
+
+/// Markdown valmiiksi jäsennettynä näyttöä varten: lohkot ja niiden inline-muotoilu
+/// (`AttributedString`). Rakennetaan latauksessa taustasäikeessä, jotta piirto ei jäsennä mitään.
+public struct RenderedMarkdown: Hashable, Sendable {
+    public struct Item: Identifiable, Hashable, Sendable {
+        public var id: Int
+        /// `nil` = tyhjän osion paikkamerkki.
+        public var block: MarkdownBlock?
+        /// Inline-muotoiltu teksti (otsikko, kappale, listan kohta, lainaus, paikkamerkki).
+        /// Koodilohkolla ja vaakaviivalla `nil`.
+        public var text: AttributedString?
+        public var isFirst: Bool
+
+        public var isPlaceholder: Bool { block == nil }
+    }
+
+    public var source: String
+    public var items: [Item]
+
+    /// `emptySectionPlaceholder`: jos annettu, `##`-otsikon alle, jolla ei ole sisältöä,
+    /// lisätään paikkamerkki tällä tekstillä (briefin puuttuvat osiot).
+    public init(markdown: String, emptySectionPlaceholder: String? = nil) {
+        source = markdown
+        let blocks = MarkdownBlock.parse(markdown)
+        var items: [Item] = []
+        for (index, block) in blocks.enumerated() {
+            items.append(Item(id: items.count, block: block, text: Self.text(of: block), isFirst: index == 0))
+            if let placeholder = emptySectionPlaceholder, case .heading(2, _) = block {
+                let next = index + 1 < blocks.count ? blocks[index + 1] : nil
+                let empty: Bool
+                if case .heading = next { empty = true } else { empty = next == nil }
+                if empty {
+                    items.append(Item(id: items.count, block: nil, text: AttributedString(placeholder), isFirst: false))
+                }
+            }
+        }
+        self.items = items
+    }
+
+    public var isEmpty: Bool { items.isEmpty }
+
+    private static func text(of block: MarkdownBlock) -> AttributedString? {
+        switch block {
+        case .heading(_, let text), .paragraph(let text), .listItem(_, let text, _), .quote(let text):
+            inline(text)
+        case .code, .rule:
+            nil
+        }
+    }
+
+    /// Inline-muotoilu (lihavointi, kursiivi, koodi, linkit); virheellinen syntaksi näytetään tekstinä.
+    public static func inline(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(text)
+    }
+}
