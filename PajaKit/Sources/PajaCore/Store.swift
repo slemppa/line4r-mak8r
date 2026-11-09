@@ -1,11 +1,11 @@
 import Foundation
 import notify
 
-/// Pääsy Line4r-tietokantaan. Yksi yhteys per Store; kaikki käyttö sarjoitetaan lukolla,
+/// Pääsy Paja-tietokantaan. Yksi yhteys per Store; kaikki käyttö sarjoitetaan lukolla,
 /// joten Storea voi kutsua mistä tahansa säikeestä.
 public final class Store: @unchecked Sendable {
     /// Darwin-notifikaatio, joka postataan jokaisen onnistuneen kirjoituksen jälkeen.
-    public static let changeNotification = "com.line4r.db.changed"
+    public static let changeNotification = "com.paja.db.changed"
 
     public let path: String
     /// Tämän Storen postaama notifikaatio (testit käyttävät omaa nimeä).
@@ -28,11 +28,11 @@ public final class Store: @unchecked Sendable {
         try Schema.migrate(connection)
     }
 
-    /// `~/Library/Application Support/Line4r/line4r.sqlite`
+    /// `~/Library/Application Support/Paja/paja.sqlite`
     public static func defaultPath() -> String {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("Line4r/line4r.sqlite").path
+        return base.appendingPathComponent("Paja/paja.sqlite").path
     }
 
     /// Ajaa `body`:n `BEGIN IMMEDIATE … COMMIT` -transaktiossa ja postaa onnistuneen
@@ -88,7 +88,7 @@ public final class Store: @unchecked Sendable {
             defer { depth -= 1 }
             guard write else { return try body(connection) }
 
-            let savepoint = "line4r_sp\(depth)"
+            let savepoint = "paja_sp\(depth)"
             try connection.execute("SAVEPOINT \(savepoint)")
             do {
                 let value = try body(connection)

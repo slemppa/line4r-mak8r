@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Line4rCore
+@testable import PajaCore
 
 @Suite struct QueriesTests {
     private func makeStore() throws -> (Store, Area) {
@@ -10,7 +10,7 @@ import Testing
     }
 
     /// Asettaa issuen `updatedAt`-arvon suoraan, jotta järjestys on deterministinen.
-    private func setUpdatedAt(_ store: Store, _ issue: Line4rCore.Issue, _ value: String) throws {
+    private func setUpdatedAt(_ store: Store, _ issue: PajaCore.Issue, _ value: String) throws {
         try store.write { db in
             try db.execute("UPDATE issues SET updatedAt = ? WHERE id = ?", [.text(value), .text(issue.id)])
         }
@@ -203,7 +203,7 @@ import Testing
         let (store, area) = try makeStore()
         let active = try store.createProject(areaId: area.id, name: "Käynnissä", status: .inProgress, by: .sami)
         _ = try store.createProject(areaId: area.id, name: "Backlogissa", by: .sami)
-        var last: Line4rCore.Issue?
+        var last: PajaCore.Issue?
         for n in 0..<40 {
             last = try store.createIssue(areaId: area.id, title: "aktiivinen \(n)", status: .todo, by: .sami)
         }

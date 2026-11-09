@@ -1,15 +1,15 @@
-# Line4r native — toteutussuunnitelma
+# Paja native — toteutussuunnitelma
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Natiivi SwiftUI-sovellus macOS:lle, joka näyttää Linearilta, sekä Swift-pohjainen MCP-työkalu, joka käyttää samaa SQLite-tietokantaa ja korvaa nykyisen Node-version.
 
-**Architecture:** Swift-paketti `Line4rKit` sisältää kolme osaa:
-- kirjaston `Line4rCore`: mallit, SQLite-kerroksen, kyselyt, muutosilmoitukset ja JSON-tuonnin
-- suoritettavan `line4r-mcp`-työkalun, joka on stdio JSON-RPC MCP -palvelin
+**Architecture:** Swift-paketti `PajaKit` sisältää kolme osaa:
+- kirjaston `PajaCore`: mallit, SQLite-kerroksen, kyselyt, muutosilmoitukset ja JSON-tuonnin
+- suoritettavan `paja-mcp`-työkalun, joka on stdio JSON-RPC MCP -palvelin
 - testit
 
-Mac-sovellus `Line4r.app` generoidaan xcodegenillä, ja se riippuu `Line4rCore`:sta. Sovellus ja MCP avaavat saman tietokantatiedoston WAL-tilassa. Kirjoittaja ilmoittaa muutoksesta Darwin-notifikaatiolla, ja sovellus lataa näkymänsä uudelleen.
+Mac-sovellus `Paja.app` generoidaan xcodegenillä, ja se riippuu `PajaCore`:sta. Sovellus ja MCP avaavat saman tietokantatiedoston WAL-tilassa. Kirjoittaja ilmoittaa muutoksesta Darwin-notifikaatiolla, ja sovellus lataa näkymänsä uudelleen.
 
 **Tech Stack:** Swift 6.4, SwiftUI (macOS 26), järjestelmän SQLite3 (`import SQLite3`, ei ulkoisia riippuvuuksia), Swift Testing, xcodegen 2.46, Xcode 27.2.
 
@@ -19,14 +19,14 @@ Mac-sovellus `Line4r.app` generoidaan xcodegenillä, ja se riippuu `Line4rCore`:
 
 - macOS 26 minimi, Swift 6 language mode, strict concurrency.
 - Ei kolmannen osapuolen riippuvuuksia (SPM-verkkohaku ei saa olla rakentamisen edellytys).
-- Data: `~/Library/Application Support/Line4r/line4r.sqlite`. Testeissä polku annetaan parametrina, eikä oikeaan dataan kosketa koskaan.
+- Data: `~/Library/Application Support/Paja/paja.sqlite`. Testeissä polku annetaan parametrina, eikä oikeaan dataan kosketa koskaan.
 - Vanha `~/Library/Application Support/Line4r/data.json` jätetään paikalleen varmuuskopioksi.
 - Käyttöliittymän tekstit ovat suomeksi. Tilojen ja Shape Up -termien nimet ovat englanniksi niin kuin spekissä (Backlog, Todo, In Progress, In Review, Done, Canceled; Shaping, Shaped; Build A, Build B, Cooldown).
 - Projektin tilat: `backlog, shaping, shaped, inProgress, done, canceled`. Issuen tilat: `backlog, todo, inProgress, inReview, done, canceled`. Prioriteetit: `0 = ei, 1 = urgent, 2 = high, 3 = medium, 4 = low`.
 - Briefin vakio-osiot tässä järjestyksessä: Ongelma, Appetite, Scope, Ei scopessa, Valmis kun, Riippuvuudet, Avoimet kysymykset.
 - Kommentin lajit: `note, decision, progress`. Tekijä: `sami | claude`.
 - Poisto tarkoittaa arkistointia: rivin `archivedAt` asetetaan. Pysyvää poistoa ei ole.
-- Darwin-notifikaation nimi: `com.line4r.db.changed`.
+- Darwin-notifikaation nimi: `com.paja.db.changed`.
 - Anti-tavoitteet: sovellus ei saa olla hidas eikä ruma. Mikään näkymä ei tee tietokantakyselyä renderöinnin aikana pääsäikeessä silmukassa.
 
 ## Review Focus
@@ -42,9 +42,9 @@ Mac-sovellus `Line4r.app` generoidaan xcodegenillä, ja se riippuu `Line4rCore`:
 ## Tiedostorakenne
 
 ```
-Line4rKit/
+PajaKit/
   Package.swift
-  Sources/Line4rCore/
+  Sources/PajaCore/
     SQLite.swift            — ohut wrapper: Connection, Statement, bind/step, transaktiot
     Schema.swift            — migraatiot (user_version)
     Models.swift            — Area, Project, Issue, Comment, Label, Cycle, Doc, Activity + enumit
@@ -57,16 +57,16 @@ Line4rKit/
     Brief.swift             — briefin osioiden jäsennys ja valmius
     ChangeObserver.swift    — Darwin-notifikaatio + data_version-varapolku
     LegacyImport.swift      — data.json → SQLite
-  Sources/line4r-mcp/
+  Sources/paja-mcp/
     main.swift              — stdio-silmukka
     JSONRPC.swift           — viestit, JSON-arvo
     Tools.swift             — työkalumääritykset ja ajo
-  Tests/Line4rCoreTests/…   — yksi tiedosto per Store-osa + Queries, Brief, Observer, Import
+  Tests/PajaCoreTests/…   — yksi tiedosto per Store-osa + Queries, Brief, Observer, Import
   Tests/MCPTests/ToolsTests.swift
 App/
   project.yml               — xcodegen
-  Line4r/
-    Line4rApp.swift
+  Paja/
+    PajaApp.swift
     AppModel.swift          — @Observable, lataa näkymädatan, kuuntelee muutoksia
     Theme.swift             — värit, fontit, välistykset
     Components/             — StatusIcon, PriorityIcon, Chip, IssueRow, ProgressRing, MarkdownView
@@ -83,20 +83,20 @@ scripts/
 ### Task 1: Paketti, SQLite-wrapper ja skeema
 
 **Files:**
-- Create: `Line4rKit/Package.swift`, `Sources/Line4rCore/SQLite.swift`, `Schema.swift`, `Store.swift`
-- Test: `Tests/Line4rCoreTests/SchemaTests.swift`
+- Create: `PajaKit/Package.swift`, `Sources/PajaCore/SQLite.swift`, `Schema.swift`, `Store.swift`
+- Test: `Tests/PajaCoreTests/SchemaTests.swift`
 
 **Interfaces:**
 - Produces: `final class Store: @unchecked Sendable { init(path: String) throws; static func defaultPath() -> String; func write<T>(_ body: (Connection) throws -> T) throws -> T /* BEGIN IMMEDIATE … COMMIT, postaa notifikaation */; func read<T>(_ body: (Connection) throws -> T) throws -> T }`
 - `Connection`: `execute(_ sql: String, _ args: [SQLValue] = [])`, `query(_ sql: String, _ args: [SQLValue]) -> [Row]`, `lastInsertRowID`. `Row` subscript tukee tyyppejä `String?`, `Int?`, `Double?` ja `Bool`.
 - Taulut: `areas, projects, issues, issue_labels, labels, comments, cycles, docs, activity, meta`. Id:t ovat `TEXT` (16 heksamerkkiä, kuten Node-versiossa). Ajat ovat ISO8601-tekstiä. `archivedAt TEXT NULL` on tauluissa areas, projects, issues, comments ja docs. `activity`-taulun sarakkeet: `actor, entityType, entityId, summary, createdAt, readAt`.
-- Package: tuotteet `Line4rCore` (library) ja `line4r-mcp` (executable), platforms `.macOS(.v26)`.
+- Package: tuotteet `PajaCore` (library) ja `paja-mcp` (executable), platforms `.macOS(.v26)`.
 
 - [ ] **Step 1: Kirjoita testit** `opensFreshDatabaseAndCreatesTables` (kaikki 10 taulua löytyvät `sqlite_master`-taulusta), `usesWALMode` (`PRAGMA journal_mode` == "wal", kun tietokanta on tiedostossa), `migrationIsIdempotent` (Store avataan kahdesti samaan polkuun, `user_version` == 1) ja `concurrentWritersWait` (kaksi Storea samaan tiedostoon, 2 × 100 kirjoitusta rinnakkain `Task.detached`-tehtävissä, kumpikaan ei heitä virhettä ja rivejä on 200).
-- [ ] **Step 2:** `cd Line4rKit && swift test --filter SchemaTests`. Odotettu tulos: käännös epäonnistuu (tyyppejä ei vielä ole).
+- [ ] **Step 2:** `cd PajaKit && swift test --filter SchemaTests`. Odotettu tulos: käännös epäonnistuu (tyyppejä ei vielä ole).
 - [ ] **Step 3: Toteuta** SQLite.swift, Schema.swift ja Store.swift. Avauksessa ajetaan `PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON` ja `sqlite3_busy_timeout(db, 5000)`. Kansio luodaan tarvittaessa.
 - [ ] **Step 4:** `swift test --filter SchemaTests`. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git add Line4rKit && git commit -m "Line4rCore: SQLite-kerros ja skeema"`
+- [ ] **Step 5:** `git add PajaKit && git commit -m "PajaCore: SQLite-kerros ja skeema"`
 
 ### Task 2: Alueet, projektit ja issuet
 
@@ -126,7 +126,7 @@ scripts/
 - [ ] **Step 2:** `swift test --filter "AreasTests|IssuesTests|ProjectsTests"`. Odotettu tulos: FAIL.
 - [ ] **Step 3: Toteuta** mallit ja Store-laajennukset. Issuen numero luetaan ja kasvatetaan `areas.issueCounter`-kentässä saman `BEGIN IMMEDIATE` -transaktion sisällä.
 - [ ] **Step 4:** Aja samat testit. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git commit -m "Line4rCore: alueet, projektit ja issuet"`
+- [ ] **Step 5:** `git commit -m "PajaCore: alueet, projektit ja issuet"`
 
 ### Task 3: Kommentit, labelit, cyclet, docit ja brief
 
@@ -153,7 +153,7 @@ scripts/
 - [ ] **Step 2:** `swift test --filter "MiscTests|BriefTests"`. Odotettu tulos: FAIL.
 - [ ] **Step 3: Toteuta.** Brief jäsennetään `## `-otsikoista. Otsikkovertailu tehdään trimmattuna, eikä kirjainkoolla ole väliä.
 - [ ] **Step 4:** Aja samat testit. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git commit -m "Line4rCore: kommentit, labelit, cyclet, docit, brief"`
+- [ ] **Step 5:** `git commit -m "PajaCore: kommentit, labelit, cyclet, docit, brief"`
 
 ### Task 4: Näkymäkyselyt
 
@@ -184,7 +184,7 @@ scripts/
 - [ ] **Step 2:** `swift test --filter QueriesTests`. Odotettu tulos: FAIL.
 - [ ] **Step 3: Toteuta.** Haku tehdään Swiftissä `localizedStandardContains`-metodilla kandidaattiriveille. SQLiten `LIKE` ei käsittele ääkkösten kirjainkokoa, joten sitä ei käytetä.
 - [ ] **Step 4:** Aja sama testi. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git commit -m "Line4rCore: näkymäkyselyt ja haku"`
+- [ ] **Step 5:** `git commit -m "PajaCore: näkymäkyselyt ja haku"`
 
 ### Task 5: Muutosilmoitukset
 
@@ -193,18 +193,18 @@ scripts/
 - Test: `ObserverTests.swift`
 
 **Interfaces:**
-- Produces: `final class ChangeObserver { init(store: Store, onChange: @escaping @Sendable () -> Void); func stop() }`. Observer rekisteröi `notify_register_dispatch("com.line4r.db.changed")` ja pollaa lisäksi `PRAGMA data_version` -arvoa kahden sekunnin välein, jos notifikaatio on jäänyt tulematta. Ilmoitukset kootaan 100 ms:n jaksoissa yhdeksi kutsuksi. `Store.write` postaa notifikaation commitin jälkeen (Task 1).
+- Produces: `final class ChangeObserver { init(store: Store, onChange: @escaping @Sendable () -> Void); func stop() }`. Observer rekisteröi `notify_register_dispatch("com.paja.db.changed")` ja pollaa lisäksi `PRAGMA data_version` -arvoa kahden sekunnin välein, jos notifikaatio on jäänyt tulematta. Ilmoitukset kootaan 100 ms:n jaksoissa yhdeksi kutsuksi. `Store.write` postaa notifikaation commitin jälkeen (Task 1).
 
 - [ ] **Step 1: Kirjoita testi** `writeFromOtherConnectionTriggersOnChange`: Store A tarkkailee ja Store B luo alueen. `onChange` kutsutaan alle sekunnissa (`confirmation`/odotus).
 - [ ] **Step 2:** `swift test --filter ObserverTests`. Odotettu tulos: FAIL.
 - [ ] **Step 3:** Toteuta.
 - [ ] **Step 4:** Aja sama testi. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git commit -m "Line4rCore: muutosilmoitukset"`
+- [ ] **Step 5:** `git commit -m "PajaCore: muutosilmoitukset"`
 
 ### Task 6: Vanhan datan tuonti
 
 **Files:**
-- Create: `LegacyImport.swift`, `Tests/Line4rCoreTests/Fixtures/legacy.json` (kopio nykyisestä data.json-rakenteesta: 4 projektia, 6 labelia, 1 issue, 1 aktiviteetti, sekä lisätty 1 kommentti ja 1 doc)
+- Create: `LegacyImport.swift`, `Tests/PajaCoreTests/Fixtures/legacy.json` (kopio nykyisestä data.json-rakenteesta: 4 projektia, 6 labelia, 1 issue, 1 aktiviteetti, sekä lisätty 1 kommentti ja 1 doc)
 - Test: `ImportTests.swift`
 
 **Interfaces:**
@@ -216,12 +216,12 @@ scripts/
 - [ ] **Step 2:** `swift test --filter ImportTests`. Odotettu tulos: FAIL.
 - [ ] **Step 3:** Toteuta. Käytä `JSONSerialization`-luokkaa ja lue kentät väljästi, koska kenttiä voi puuttua.
 - [ ] **Step 4:** Aja sama testi. Odotettu tulos: PASS.
-- [ ] **Step 5:** `git commit -m "Line4rCore: data.json-tuonti"`
+- [ ] **Step 5:** `git commit -m "PajaCore: data.json-tuonti"`
 
 ### Task 7: MCP-palvelin
 
 **Files:**
-- Create: `Sources/line4r-mcp/main.swift`, `JSONRPC.swift`, `Tools.swift`
+- Create: `Sources/paja-mcp/main.swift`, `JSONRPC.swift`, `Tools.swift`
 - Test: `Tests/MCPTests/ToolsTests.swift`
 
 **Interfaces:**
@@ -258,26 +258,26 @@ scripts/
   - `freshPathCreatesDatabase`: polku olemattomassa kansiossa tmp:n alla, `list_areas` palauttaa `[]`.
   - `stdioRoundTrip`: käynnistä rakennettu binääri `Process`-luokalla, lähetä `initialize` + `tools/list` ja sulje stdin. Molempiin tulee vastaus.
 - [ ] **Step 2:** `swift test --filter MCPTests`. Odotettu tulos: FAIL.
-- [ ] **Step 3:** Toteuta. Binääri ottaa polun ympäristömuuttujasta `LINE4R_DB` tai käyttää oletusta `Store.defaultPath()`.
+- [ ] **Step 3:** Toteuta. Binääri ottaa polun ympäristömuuttujasta `PAJA_DB` tai käyttää oletusta `Store.defaultPath()`.
 - [ ] **Step 4:** `swift test`. Odotettu tulos: kaikki PASS.
-- [ ] **Step 5:** `git commit -m "line4r-mcp: Swift MCP-palvelin"`
+- [ ] **Step 5:** `git commit -m "paja-mcp: Swift MCP-palvelin"`
 
 ### Task 8: Sovelluksen runko ja sivupalkki
 
 **Files:**
-- Create: `App/project.yml`, `Line4rApp.swift`, `AppModel.swift`, `Theme.swift`, `Sidebar/SidebarView.swift`
+- Create: `App/project.yml`, `PajaApp.swift`, `AppModel.swift`, `Theme.swift`, `Sidebar/SidebarView.swift`
 - Create: `scripts/build-native.sh`
 
 **Interfaces:**
 - Consumes: `Store`, `ChangeObserver` ja kyselyt.
 - Produces: `@MainActor @Observable final class AppModel { var selection: SidebarItem; var areas: [Area]; var unreadInbox: Int; func reload() async /* kyselyt taustasäikeessä, tulos pääsäikeeseen */; let store: Store }` ja `enum SidebarItem: Hashable { inbox, myIssues, projects, shaping, cycles, areaIssues(String), areaProjects(String), areaDocs(String) }`. Käynnistyksessä ajetaan `LegacyImport.run`, jos data.json on olemassa.
-- project.yml: target Line4r (macOS 26, bundle id `com.line4r.app`), riippuvuus local package `../Line4rKit` (tuote Line4rCore), ad hoc -allekirjoitus.
+- project.yml: target Paja (macOS 26, bundle id `com.paja.app`), riippuvuus local package `../PajaKit` (tuote PajaCore), ad hoc -allekirjoitus.
 - Ulkoasu: `NavigationSplitView`, jonka sivupalkissa on `.listStyle(.sidebar)` (järjestelmän läpikuultava materiaali). Sisältö on pyöristetyssä paneelissa (säde 10, ohut reunus, varjo) ikkunan taustaa vasten, kuten mallikuvassa `linear-tyyli.html`. Teemassa on 13 pt:n rivifontti ja 32 pt:n rivikorkeus, ja vaalea ja tumma tila tulevat järjestelmän semanttisista väreistä.
-- `build-native.sh`: `swift build -c release --package-path Line4rKit`, `xcodegen` ja `xcodebuild -scheme Line4r -configuration Release`. Lopuksi kopio menee `~/Applications/Line4r.app`-kansioon ja `line4r-mcp` kansioon `~/Applications/Line4r.app/Contents/MacOS/line4r-mcp`.
+- `build-native.sh`: `swift build -c release --package-path PajaKit`, `xcodegen` ja `xcodebuild -scheme Paja -configuration Release`. Lopuksi kopio menee `~/Applications/Paja.app`-kansioon ja `paja-mcp` kansioon `~/Applications/Paja.app/Contents/MacOS/paja-mcp`.
 - [ ] **Step 1:** Kirjoita tiedostot.
 - [ ] **Step 2:** `bash scripts/build-native.sh --no-install`. Odotettu tulos: `** BUILD SUCCEEDED **`.
-- [ ] **Step 3:** Käynnistä sovellus väliaikaisella `LINE4R_DB`-polulla ja ota kuvakaappaus (`screencapture -l`). Sivupalkissa näkyvät Inbox, My issues, Workspace-osio ja alueet.
-- [ ] **Step 4:** `git commit -m "Line4r.app: runko ja sivupalkki"`
+- [ ] **Step 3:** Käynnistä sovellus väliaikaisella `PAJA_DB`-polulla ja ota kuvakaappaus (`screencapture -l`). Sivupalkissa näkyvät Inbox, My issues, Workspace-osio ja alueet.
+- [ ] **Step 4:** `git commit -m "Paja.app: runko ja sivupalkki"`
 
 ### Task 9: Issue-listat (My issues, alueen issuet, Cycles)
 
@@ -291,7 +291,7 @@ scripts/
 - [ ] **Step 1:** Toteuta komponentit ja näkymät.
 - [ ] **Step 2:** Lisää `#Preview` IssueRow-komponentille ja ryhmälle. Esimerkkidata: pitkä otsikko, 3 labelia ja alaissue.
 - [ ] **Step 3:** Rakenna, ja käynnistä sovellus testikannalla, jossa on 3 aluetta ja 30 issueta (pieni seed-skripti `swift run` -työkalun tai MCP-työkalun kautta). Ota kuvakaappaus vaaleassa ja tummassa tilassa. Vertaa mallikuvaan: rivit eivät katkea, chipit eivät mene päällekkäin ja vieritys on sulava.
-- [ ] **Step 4:** `git commit -m "Line4r.app: issue-listat"`
+- [ ] **Step 4:** `git commit -m "Paja.app: issue-listat"`
 
 ### Task 10: Projects, Shaping ja projektinäkymä
 
@@ -304,7 +304,7 @@ scripts/
 - ProjectsView on `Table`, jonka sarakkeet ovat Nimi (ikoni ja alue), Eteneminen (rengas ja "3/8"), Tila, Appetite ja Target. ShapingView näyttää valmiuden muodossa "4/7 osiota". ProjectDetailView sisältää briefin MarkdownView-näkymänä, issuelistan (IssueListView), päätökset ja ominaisuuspaneelin.
 - [ ] **Step 1:** Toteuta.
 - [ ] **Step 2:** Rakenna ja ota kuvakaappaukset testikannalla (projekti, jossa on täysi brief, ja projekti, jonka brief on puolivalmis).
-- [ ] **Step 3:** `git commit -m "Line4r.app: projektit ja shaping"`
+- [ ] **Step 3:** `git commit -m "Paja.app: projektit ja shaping"`
 
 ### Task 11: Issue-näkymä, muokkaus, Inbox, ⌘K ja pikanäppäimet
 
@@ -319,8 +319,8 @@ scripts/
 - Pikanäppäimet: C = uusi issue, ⌘K = paletti (haku ja siirtyminen), J/K = liiku listassa, Enter = avaa, S = tilavalikko, P = prioriteettivalikko, Esc = takaisin. Sheetit avautuvat ja sulkeutuvat järjestelmän animaatiolla, ja reduced motion -asetusta kunnioitetaan.
 - Inboxin avaaminen kutsuu `markInboxRead()`, ja sivupalkin merkki nollautuu.
 - [ ] **Step 1:** Toteuta.
-- [ ] **Step 2:** Rakenna ja testaa käsin testikannalla: luo issue C:llä, vaihda tilaa S:llä, lisää kommentti ja hae ⌘K:lla "pääsiäinen". Aja samalla `line4r-mcp`:llä `create_issue` ja varmista, että uusi issue ilmestyy avoimeen sovellukseen alle sekunnissa ja Inboxin merkki kasvaa.
-- [ ] **Step 3:** `git commit -m "Line4r.app: issue-näkymä, muokkaus, Inbox ja ⌘K"`
+- [ ] **Step 2:** Rakenna ja testaa käsin testikannalla: luo issue C:llä, vaihda tilaa S:llä, lisää kommentti ja hae ⌘K:lla "pääsiäinen". Aja samalla `paja-mcp`:llä `create_issue` ja varmista, että uusi issue ilmestyy avoimeen sovellukseen alle sekunnissa ja Inboxin merkki kasvaa.
+- [ ] **Step 3:** `git commit -m "Paja.app: issue-näkymä, muokkaus, Inbox ja ⌘K"`
 
 ### Task 12: Käyttöönotto ja Node-version poisto
 
@@ -328,9 +328,9 @@ scripts/
 - Modify: `README.md` (natiivi versio, rakentaminen ja MCP), `scripts/build-native.sh`
 - Move: `server.js`, `mcp-server.js`, `public/`, `package.json`, `scripts/install-mac-app.sh`, `scripts/smoke-test.js` ja `docs/API.md` kansioon `legacy/`
 
-- [ ] **Step 1:** `bash scripts/build-native.sh`. Asennus menee `~/Applications/Line4r.app`-kansioon ja korvaa Node-käynnistimen. Ota vanha talteen tiedostoon `~/Applications/Line4r-node.app.bak`.
+- [ ] **Step 1:** `bash scripts/build-native.sh`. Asennus menee `~/Applications/Paja.app`-kansioon. Vanha Node-käynnistin `~/Applications/Line4r.app` siirretään talteen tiedostoon `~/Applications/Line4r-node.app.bak`.
 - [ ] **Step 2:** Pysäytä ja poista LaunchAgent: `launchctl bootout gui/$(id -u)/com.line4r.server` ja poista `~/Library/LaunchAgents/com.line4r.server.plist`.
 - [ ] **Step 3:** Käynnistä sovellus oikealla datalla. Tarkista, että tuonti on tehty: Ihmi, Arkimatka, Sisu ja YouTube sekä IHM-1 näkyvät.
-- [ ] **Step 4:** Vaihda MCP: `claude mcp remove line4r --scope user && claude mcp add line4r --scope user -- ~/Applications/Line4r.app/Contents/MacOS/line4r-mcp`. Tarkista `claude mcp list` → line4r: Connected.
+- [ ] **Step 4:** Vaihda MCP: `claude mcp remove line4r --scope user && claude mcp add paja --scope user -- ~/Applications/Paja.app/Contents/MacOS/paja-mcp`. Tarkista `claude mcp list` → paja: Connected.
 - [ ] **Step 5:** Siirrä Node-tiedostot `legacy/`-kansioon ja päivitä README.
-- [ ] **Step 6:** `git commit -m "Natiivi Line4r käyttöön, Node-versio legacy/-kansioon"`
+- [ ] **Step 6:** `git commit -m "Natiivi Paja käyttöön, Node-versio legacy/-kansioon"`

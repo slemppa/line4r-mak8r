@@ -5,8 +5,8 @@ options:
     macOS: "26.0"
   createIntermediateGroups: true
 packages:
-  Line4rKit:
-    path: ../Line4rKit
+  PajaKit:
+    path: ../PajaKit
 targets:
   Paja:
     type: application
@@ -14,9 +14,16 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - path: Paja
+      # Sovelluksen ikoni (lähde design/icon, ei kopioida).
+      - path: ../design/icon/Paja.icns
+        buildPhase: resources
+    info:
+      path: Paja/Info.plist
+      properties:
+        CFBundleIconFile: Paja
     dependencies:
-      - package: Line4rKit
-        product: Line4rCore
+      - package: PajaKit
+        product: PajaCore
     settings:
       base:
         PRODUCT_NAME: Paja

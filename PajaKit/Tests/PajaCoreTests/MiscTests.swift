@@ -1,9 +1,9 @@
 import Foundation
 import Testing
-@testable import Line4rCore
+@testable import PajaCore
 
 @Suite struct MiscTests {
-    private func makeStore() throws -> (Store, Area, Line4rCore.Issue, Project) {
+    private func makeStore() throws -> (Store, Area, PajaCore.Issue, Project) {
         let store = try Store(path: tempDBPath())
         let area = try store.createArea(name: "Sisu", key: "SISU", by: .sami)
         let issue = try store.createIssue(areaId: area.id, title: "Siili", by: .sami)

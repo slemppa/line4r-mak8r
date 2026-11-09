@@ -23,6 +23,14 @@ public struct ImportReport: Sendable, Hashable {
 public enum LegacyImport {
     static let metaKey = "legacyImported"
 
+    /// Node-version datan oletuspolku: `~/Library/Application Support/Line4r/data.json`.
+    /// Vanha nimi säilyy, koska tiedosto on Node-version kirjoittama eikä se ole uuden kannan vieressä.
+    public static let defaultLegacyPath: String = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        return base.appendingPathComponent("Line4r/data.json").path
+    }()
+
     public static func run(jsonPath: String, into store: Store) throws -> ImportReport {
         var report = ImportReport()
         if try store.read({ db in try !db.query("SELECT 1 AS x FROM meta WHERE key = ?", [.text(metaKey)]).isEmpty }) {
@@ -194,7 +202,7 @@ public enum LegacyImport {
         "▶": "play.rectangle",
     ]
 
-    /// Muuntaa vanhan ikonin SF Symbol -nimeksi. Line4r ei käytä emojeja: tunnetut emojit
+    /// Muuntaa vanhan ikonin SF Symbol -nimeksi. Paja ei käytä emojeja: tunnetut emojit
     /// muunnetaan, muut ei-ASCII-ikonit ja tyhjä korvataan oletussymbolilla, ASCII-nimi säilyy.
     static func symbolName(forLegacyIcon raw: String?) -> String {
         let icon = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

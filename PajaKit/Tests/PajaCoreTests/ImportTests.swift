@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Line4rCore
+@testable import PajaCore
 
 /// Polku fixtureen lähdepuussa (ei SPM-resurssi, jotta Package.swiftiin ei tarvitse koskea).
 private func fixturePath(_ name: String = "legacy.json") -> String {
@@ -10,7 +10,7 @@ private func fixturePath(_ name: String = "legacy.json") -> String {
 
 /// Kirjoittaa JSONin väliaikaiseen tiedostoon ja palauttaa polun.
 private func tempJSON(_ text: String) throws -> String {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("line4r-legacy-\(UUID().uuidString).json")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("paja-legacy-\(UUID().uuidString).json")
     try text.write(to: url, atomically: true, encoding: .utf8)
     return url.path
 }
@@ -34,7 +34,7 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(ihm.color == "#8b5cf6")
         #expect(ihm.issueCounter == 1)
 
-        let issue: Line4rCore.Issue = try store.issue(identifier: "IHM-1")
+        let issue: PajaCore.Issue = try store.issue(identifier: "IHM-1")
         #expect(issue.title == "Tervetuloa Line4riin 👋")
         #expect(issue.id == "0e032116953a3bc7")
         #expect(issue.areaId == ihm.id)
@@ -44,10 +44,10 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(issue.labelIds == ["73781c3d85c46a23"])
         #expect(issue.createdAt == "2026-11-09T06:54:31.060Z")
 
-        let labels: [Line4rCore.Label] = try store.labels()
+        let labels: [PajaCore.Label] = try store.labels()
         #expect(Set(labels.map(\.name)) == ["Bugi", "Ominaisuus", "Idea", "Sisältö", "Design", "Markkinointi"])
 
-        let comments: [Line4rCore.Comment] = try store.comments(issueId: issue.id)
+        let comments: [PajaCore.Comment] = try store.comments(issueId: issue.id)
         #expect(comments.count == 1)
         #expect(comments.first?.author == .sami)
         #expect(comments.first?.kind == .note)
@@ -84,7 +84,7 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(try store.areas().count == 4)
         #expect(try store.issues().count == 1)
         #expect(try store.labels().count == 6)
-        let issue: Line4rCore.Issue = try store.issue(identifier: "IHM-1")
+        let issue: PajaCore.Issue = try store.issue(identifier: "IHM-1")
         #expect(try store.comments(issueId: issue.id).count == 1)
     }
 
@@ -114,10 +114,10 @@ private func tempJSON(_ text: String) throws -> String {
         #expect(report.areas == 1 && report.issues == 2 && report.comments == 0)
         let area = try store.area(key: "AB")
         #expect(area.issueCounter == 4)
-        let parent: Line4rCore.Issue = try store.issue(identifier: "AB-3")
+        let parent: PajaCore.Issue = try store.issue(identifier: "AB-3")
         #expect(parent.status == .inProgress)
         #expect(parent.labelIds.isEmpty)
-        let child: Line4rCore.Issue = try store.issue(identifier: "ab-4")
+        let child: PajaCore.Issue = try store.issue(identifier: "ab-4")
         #expect(child.status == .inReview)
         #expect(child.parentId == "i1")
         #expect(child.priority == .none)
@@ -126,7 +126,7 @@ private func tempJSON(_ text: String) throws -> String {
 
     @Test func missingFileIsSkippedWithoutMarking() throws {
         let store = try Store(path: tempDBPath())
-        let report = try LegacyImport.run(jsonPath: "/nonexistent/line4r/data.json", into: store)
+        let report = try LegacyImport.run(jsonPath: "/nonexistent/paja/data.json", into: store)
         #expect(report.skipped)
         // Kun tiedosto ilmestyy myöhemmin, tuonti ajetaan.
         #expect(try !LegacyImport.run(jsonPath: fixturePath(), into: store).skipped)

@@ -1,19 +1,19 @@
 import Foundation
 import Testing
-@testable import Line4rCore
-@testable import line4r_mcp
+@testable import PajaCore
+@testable import paja_mcp
 
 private final class BundleToken {}
 
-private func tempPath(_ name: String = "line4r.sqlite") -> String {
+private func tempPath(_ name: String = "paja.sqlite") -> String {
     FileManager.default.temporaryDirectory
-        .appendingPathComponent("line4r-mcp-tests-\(UUID().uuidString)")
+        .appendingPathComponent("paja-mcp-tests-\(UUID().uuidString)")
         .appendingPathComponent(name).path
 }
 
 /// Testeissä oma notifikaationimi, jotta oikea sovellus ei herää.
 private func makeStore(path: String = tempPath()) throws -> Store {
-    try Store(path: path, notificationName: "com.line4r.test.\(UUID().uuidString)")
+    try Store(path: path, notificationName: "com.paja.test.\(UUID().uuidString)")
 }
 
 private func parse(_ text: String) throws -> JSONValue {
@@ -238,14 +238,14 @@ private func parse(_ text: String) throws -> JSONValue {
 
     @Test func stdioRoundTrip() throws {
         let binary = Bundle(for: BundleToken.self).bundleURL.deletingLastPathComponent()
-            .appendingPathComponent("line4r-mcp")
+            .appendingPathComponent("paja-mcp")
         try #require(FileManager.default.isExecutableFile(atPath: binary.path), "binääriä ei löydy: \(binary.path)")
 
         let process = Process()
         process.executableURL = binary
         var env = ProcessInfo.processInfo.environment
-        env["LINE4R_DB"] = tempPath()
-        env["LINE4R_NOTIFY"] = "com.line4r.test.\(UUID().uuidString)"
+        env["PAJA_DB"] = tempPath()
+        env["PAJA_NOTIFY"] = "com.paja.test.\(UUID().uuidString)"
         process.environment = env
         let input = Pipe(), output = Pipe()
         process.standardInput = input

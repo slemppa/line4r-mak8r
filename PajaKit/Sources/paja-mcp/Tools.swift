@@ -1,5 +1,5 @@
 import Foundation
-import Line4rCore
+import PajaCore
 
 struct ToolDefinition: Sendable {
     var name: String

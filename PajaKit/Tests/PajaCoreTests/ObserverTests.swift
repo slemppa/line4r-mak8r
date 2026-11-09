@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Line4rCore
+@testable import PajaCore
 
 /// Laskee `onChange`-kutsut säieturvallisesti.
 private final class Counter: @unchecked Sendable {
@@ -20,7 +20,7 @@ private func waitUntil(timeout: Double, _ condition: () -> Bool) async throws ->
     return condition()
 }
 
-private func uniqueNotificationName() -> String { "com.line4r.test.\(UUID().uuidString)" }
+private func uniqueNotificationName() -> String { "com.paja.test.\(UUID().uuidString)" }
 
 @Suite struct ObserverTests {
     @Test func writeFromOtherConnectionTriggersOnChange() async throws {

@@ -1,5 +1,5 @@
 import AppKit
-import Line4rCore
+import PajaCore
 import SwiftUI
 
 /// Värit, fontit ja mitat. Vaalea ja tumma tila tulevat järjestelmän semanttisista väreistä;

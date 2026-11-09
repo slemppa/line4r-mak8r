@@ -2,29 +2,29 @@
 import PackageDescription
 
 let package = Package(
-    name: "Line4rKit",
+    name: "PajaKit",
     platforms: [.macOS(.v26)],
     products: [
-        .library(name: "Line4rCore", targets: ["Line4rCore"]),
-        .executable(name: "line4r-mcp", targets: ["line4r-mcp"]),
+        .library(name: "PajaCore", targets: ["PajaCore"]),
+        .executable(name: "paja-mcp", targets: ["paja-mcp"]),
     ],
     targets: [
         .target(
-            name: "Line4rCore",
+            name: "PajaCore",
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         .executableTarget(
-            name: "line4r-mcp",
-            dependencies: ["Line4rCore"]
+            name: "paja-mcp",
+            dependencies: ["PajaCore"]
         ),
         .testTarget(
-            name: "Line4rCoreTests",
-            dependencies: ["Line4rCore"],
+            name: "PajaCoreTests",
+            dependencies: ["PajaCore"],
             exclude: ["Fixtures"]
         ),
         .testTarget(
             name: "MCPTests",
-            dependencies: ["line4r-mcp", "Line4rCore"]
+            dependencies: ["paja-mcp", "PajaCore"]
         ),
     ],
     swiftLanguageModes: [.v6]

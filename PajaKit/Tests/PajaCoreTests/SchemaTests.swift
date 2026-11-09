@@ -2,12 +2,12 @@ import Foundation
 import Testing
 import notify
 import Synchronization
-@testable import Line4rCore
+@testable import PajaCore
 
 func tempDBPath(_ name: String = #function) -> String {
     let dir = FileManager.default.temporaryDirectory
-        .appendingPathComponent("line4r-tests-\(UUID().uuidString)", isDirectory: true)
-    return dir.appendingPathComponent("line4r.sqlite").path
+        .appendingPathComponent("paja-tests-\(UUID().uuidString)", isDirectory: true)
+    return dir.appendingPathComponent("paja.sqlite").path
 }
 
 @Suite struct SchemaTests {
@@ -127,7 +127,7 @@ func tempDBPath(_ name: String = #function) -> String {
     }
 
     @Test func notifyOnlyAfterOuterCommit() async throws {
-        let name = "com.line4r.test.\(UUID().uuidString)"
+        let name = "com.paja.test.\(UUID().uuidString)"
         let store = try Store(path: tempDBPath(), notificationName: name)
         let counter = Mutex(0)
         let queue = DispatchQueue(label: "notify-test")

@@ -16,7 +16,7 @@ for arg in "$@"; do
     esac
 done
 
-KIT="$ROOT/Line4rKit"
+KIT="$ROOT/PajaKit"
 DERIVED="$ROOT/App/build"
 APP="$DERIVED/Build/Products/Release/Paja.app"
 LOG="$DERIVED/xcodebuild.log"
@@ -26,10 +26,7 @@ echo "==> swift build (MCP)"
 MCP_BIN=""
 if swift build -c release --package-path "$KIT"; then
     BIN_DIR="$(swift build -c release --package-path "$KIT" --show-bin-path)"
-    # Paketin tuote on vielä line4r-mcp; uudelleennimeämisen jälkeen paja-mcp.
-    for name in paja-mcp line4r-mcp; do
-        if [[ -x "$BIN_DIR/$name" ]]; then MCP_BIN="$BIN_DIR/$name"; break; fi
-    done
+    if [[ -x "$BIN_DIR/paja-mcp" ]]; then MCP_BIN="$BIN_DIR/paja-mcp"; fi
 else
     echo "VAROITUS: Swift-paketin rakentaminen epäonnistui, sovellus rakennetaan ilman MCP-binääriä." >&2
 fi

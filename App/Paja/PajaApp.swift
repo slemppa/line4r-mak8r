@@ -1,4 +1,4 @@
-import Line4rCore
+import PajaCore
 import SwiftUI
 
 @main

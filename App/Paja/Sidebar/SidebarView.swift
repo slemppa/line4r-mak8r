@@ -1,4 +1,4 @@
-import Line4rCore
+import PajaCore
 import SwiftUI
 
 /// Sivupalkki: työtila, Inbox, My issues, Workspace-osio ja alueet.

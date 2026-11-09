@@ -127,7 +127,7 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, Ex
 struct MCPServer: Sendable {
     static let protocolVersion = "2025-06-18"
     static let instructions = """
-        Line4r on käyttäjän paikallinen projekti- ja issue-hallinta (kuten Linear). Alueet (esim. SISU) sisältävät \
+        Paja on käyttäjän paikallinen projekti- ja issue-hallinta (kuten Linear). Alueet (esim. SISU) sisältävät \
         projekteja ja issueita; issueihin viitataan tunnuksilla kuten "SISU-12". Aloita list_areas tai \
         get_area_overview. Listat ovat tiiviitä; hae yksityiskohdat get_issue- tai get_project-työkalulla. \
         Poisto on arkistointi. Vastaa käyttäjälle suomeksi, jos hän kirjoittaa suomeksi.
@@ -149,7 +149,7 @@ struct MCPServer: Sendable {
             let result: JSONValue = [
                 "protocolVersion": .string(Self.protocolVersion),
                 "capabilities": ["tools": [:]],
-                "serverInfo": ["name": "line4r", "version": "2.0.0"],
+                "serverInfo": ["name": "paja", "version": "2.0.0"],
                 "instructions": .string(Self.instructions),
             ]
             return Self.result(id: id, result)

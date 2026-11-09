@@ -3,7 +3,7 @@ import notify
 
 /// Kuuntelee tietokannan muutoksia, jotka toinen prosessi (tai toinen Store) on tehnyt.
 ///
-/// Ensisijainen polku on Darwin-notifikaatio (`store.notificationName`, oletus `com.line4r.db.changed`), jonka `Store.write`
+/// Ensisijainen polku on Darwin-notifikaatio (`store.notificationName`, oletus `com.paja.db.changed`), jonka `Store.write`
 /// postaa commitin jälkeen. Varalla pollataan `PRAGMA data_version` -arvoa, joka muuttuu, kun
 /// jokin muu yhteys on kirjoittanut tietokantaan. Ilmoitukset kootaan 100 ms:n jaksoissa yhdeksi
 /// `onChange`-kutsuksi. `onChange` kutsutaan observerin omalla taustajonolla.
@@ -13,7 +13,7 @@ public final class ChangeObserver: @unchecked Sendable {
 
     private let store: Store
     private let onChange: @Sendable () -> Void
-    private let queue = DispatchQueue(label: "com.line4r.ChangeObserver")
+    private let queue = DispatchQueue(label: "com.paja.ChangeObserver")
     /// Merkitsee `queue`n, jotta `stop()` tunnistaa kutsun omalta jonoltaan (esim. `onChange`sta).
     private let queueKey = DispatchSpecificKey<Void>()
 

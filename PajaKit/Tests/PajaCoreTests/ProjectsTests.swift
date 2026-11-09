@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Line4rCore
+@testable import PajaCore
 
 @Suite struct ProjectsTests {
     @Test func newProjectGetsBriefTemplate() throws {

@@ -1,14 +1,14 @@
-# Line4r native — suunnitteludokumentti
+# Paja native — suunnitteludokumentti
 
 Päivämäärä: 2026-11-09
 Tila: hyväksytty 2026-11-09
 
 ## Tarkoitus ja miksi
 
-Line4r on Samin henkilökohtainen, Linearin kaltainen työkalu omille projekteille (Ihmi, Arkimatka, Sisu the Hedgehog, YouTube ja myöhemmin muut). Sillä on kaksi yhtä tärkeää tehtävää:
+Paja on Samin henkilökohtainen, Linearin kaltainen työkalu omille projekteille (Ihmi, Arkimatka, Sisu the Hedgehog, YouTube ja myöhemmin muut). Sillä on kaksi yhtä tärkeää tehtävää:
 
 1. **Näkymä Samille.** Mac-sovelluksesta näkee yhdellä silmäyksellä, mitä on todo-listalla, miten issuet etenevät projekteittain ja mitä on shapettu.
-2. **Clauden pitkäaikainen muisti projekteista.** Shapeaminen ja speccaaminen tehdään Clauden kanssa keskustellen. Lopuksi brief tallennetaan Line4r:ään. Kun asiaan palataan ("tsekkaa issue SISU-123 ja mitä se sisältää"), Claude hakee vain tarvittavan kontekstin, eikä kontekstiikkuna täyty turhalla.
+2. **Clauden pitkäaikainen muisti projekteista.** Shapeaminen ja speccaaminen tehdään Clauden kanssa keskustellen. Lopuksi brief tallennetaan Paja:ään. Kun asiaan palataan ("tsekkaa issue SISU-123 ja mitä se sisältää"), Claude hakee vain tarvittavan kontekstin, eikä kontekstiikkuna täyty turhalla.
 
 Noin 90 % sisällöstä syntyy Clauden kautta MCP:n avulla. Mac-sovellus on ensisijaisesti katselu- ja kevyen muokkauksen väline.
 
@@ -54,7 +54,7 @@ Nykyinen Node.js-versio (server.js, web-UI, mcp-server.js) toimii, mutta Sami ha
 
 Mallikuva: `.superpowers/brainstorm/65267-1794208181/content/linear-tyyli.html`. Sami ei ole vielä kommentoinut sitä yksityiskohtaisesti, mutta hyväksyi siinä esitetyn rakenteen.
 
-Sivupalkki: Line4r ▾, Inbox (Clauden tekemät muutokset, uusin ensin, lukemattomien määrä merkkinä; avaaminen merkitsee luetuksi; näytetään 30 päivää — *minun valintani*), My issues, sitten Workspace-osio (Projects, Shaping, Cycles: Current ja Upcoming) ja alueiden lista, jossa jokaisen alueen alla ovat Issues, Projects ja Docs. Sivupalkin "+"-painikkeesta lisätään uusi alue.
+Sivupalkki: Paja ▾, Inbox (Clauden tekemät muutokset, uusin ensin, lukemattomien määrä merkkinä; avaaminen merkitsee luetuksi; näytetään 30 päivää — *minun valintani*), My issues, sitten Workspace-osio (Projects, Shaping, Cycles: Current ja Upcoming) ja alueiden lista, jossa jokaisen alueen alla ovat Issues, Projects ja Docs. Sivupalkin "+"-painikkeesta lisätään uusi alue.
 
 - **My issues**: välilehdet Active, Backlog ja All. Lista on ryhmitelty tilan mukaan, ja alaissuet näkyvät puuna. Rivillä on prioriteetti, tunniste, tila, otsikko, chipit (cycle, projekti, labelit) ja päivämäärä.
 - **Projects**: taulukko, jossa ovat nimi, alue, eteneminen, tila, appetite ja tavoitepäivä. Suodatin näyttää mm. Shaped-tilassa olevat projektit.
@@ -84,7 +84,7 @@ Clauden tekemät kommentit merkitään tekijällä "Claude", jotta ne erottuvat 
 ## Rajoitteet
 
 - macOS 26, Swift 6 ja SwiftUI. Xcode 27.2 ja xcodegen ovat saatavilla. Allekirjoitus Personal Teamilla tai paikallisesti ilman notarisointia.
-- Kaikki data pysyy paikallisesti Samin Macilla kansiossa `~/Library/Application Support/Line4r/`.
+- Kaikki data pysyy paikallisesti Samin Macilla kansiossa `~/Library/Application Support/Paja/`. Node-version vanha `~/Library/Application Support/Line4r/data.json` luetaan sieltä kertaluonteisessa tuonnissa ja jätetään paikalleen.
 - Yksi käyttäjä ja yksi kone.
 
 ## Rakentajan päätettäväksi jätetyt asiat (minun valintani, ei Samin)

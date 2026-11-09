@@ -1,5 +1,5 @@
 import Foundation
-import Line4rCore
+import PajaCore
 import Observation
 
 /// Sivupalkin valinta.
@@ -86,8 +86,7 @@ final class AppModel {
         guard !started else { return }
         started = true
         let store = store
-        let jsonPath = URL(fileURLWithPath: store.path).deletingLastPathComponent()
-            .appendingPathComponent("data.json").path
+        let jsonPath = LegacyImport.defaultLegacyPath
         let importError: String? = await Task.detached(priority: .userInitiated) {
             guard FileManager.default.fileExists(atPath: jsonPath) else { return nil }
             do {
