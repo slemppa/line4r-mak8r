@@ -64,7 +64,7 @@ struct ToolRegistry: Sendable {
                 """)
         }
         return .array(rows.map { row in
-            obj(["key": str(row["key"]), "name": str(row["name"]), "icon": nonEmpty(row["icon"]),
+            obj(["key": str(row["key"]), "name": str(row["name"]), "icon": .string(Self.icon(row["icon"])),
                  "openIssues": .int(row["openIssues"] ?? 0), "activeProjects": .int(row["activeProjects"] ?? 0)])
         })
     }
@@ -101,8 +101,16 @@ struct ToolRegistry: Sendable {
         return areaJSON(updated)
     }
 
+    /// Alueen oletusikoni (SF Symbol), jos ikonia ei ole asetettu.
+    static let defaultAreaIcon = "square.grid.2x2"
+
+    private static func icon(_ value: String?) -> String {
+        guard let value, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return defaultAreaIcon }
+        return value
+    }
+
     private func areaJSON(_ area: Area) -> JSONValue {
-        obj(["key": .string(area.key), "name": .string(area.name), "icon": nonEmpty(area.icon)])
+        obj(["key": .string(area.key), "name": .string(area.name), "icon": .string(Self.icon(area.icon))])
     }
 
     // MARK: - Projektit
@@ -560,11 +568,11 @@ extension ToolRegistry {
              ["area": areaRef], required: ["area"]),
         tool("create_area", "Luo alueen. Avain on 2–5 merkkiä (A–Z, 0–9) ja toimii issuetunnisteiden etuliitteenä.",
              ["name": prop(text, "Alueen nimi"), "key": prop(text, "Alueen avain, esim. SISU"),
-              "icon": prop(text, "Ikoni (emoji)"), "color": prop(text, "Väri, esim. #5E6AD2")],
+              "icon": prop(text, "Ikoni: SF Symbol -nimi, ei emojia (esim. brain.head.profile, map, pawprint)"), "color": prop(text, "Väri, esim. #5E6AD2")],
              required: ["name", "key"]),
         tool("update_area", "Päivittää alueen nimen, avaimen, ikonin tai värin. Vain annetut kentät muuttuvat.",
              ["area": areaRef, "name": prop(text, "Uusi nimi"), "key": prop(text, "Uusi avain"),
-              "icon": prop(text, "Uusi ikoni"), "color": prop(text, "Uusi väri")],
+              "icon": prop(text, "Uusi ikoni: SF Symbol -nimi, ei emojia"), "color": prop(text, "Uusi väri")],
              required: ["area"]),
         tool("list_projects", "Listaa projektit tiiviisti (id, nimi, alue, tila, appetite, edistyminen).",
              ["area": areaRef, "status": projectStatus]),

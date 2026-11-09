@@ -23,7 +23,7 @@ private func parse(_ text: String) throws -> JSONValue {
 @Suite struct ToolsTests {
     private func setUp() throws -> (Store, ToolRegistry, Area) {
         let store = try makeStore()
-        let area = try store.createArea(name: "Sisu", key: "SISU", icon: "🦔", by: .sami)
+        let area = try store.createArea(name: "Sisu", key: "SISU", icon: "pawprint", by: .sami)
         return (store, ToolRegistry(store: store), area)
     }
 
@@ -39,6 +39,8 @@ private func parse(_ text: String) throws -> JSONValue {
         #expect(names.count == 20)
         for tool in tools.definitions {
             #expect(!tool.description.isEmpty, "\(tool.name) ilman kuvausta")
+            #expect(!tool.description.unicodeScalars.contains { $0.properties.isEmojiPresentation },
+                    "\(tool.name): emoji kuvauksessa")
             #expect(tool.inputSchema["type"]?.stringValue == "object", "\(tool.name) skeema")
             #expect(tool.inputSchema["properties"]?.objectValue != nil, "\(tool.name) properties")
         }
@@ -194,13 +196,15 @@ private func parse(_ text: String) throws -> JSONValue {
 
     @Test func areasAndSearch() throws {
         let (store, tools, area) = try setUp()
-        _ = try tools.call("create_area", ["name": "Koti", "key": "koti", "icon": "🏠"])
+        _ = try tools.call("create_area", ["name": "Koti", "key": "koti"])
         _ = try tools.call("update_area", ["area": "Koti", "name": "Kotityöt"])
-        try store.createIssue(areaId: area.id, title: "Pääsiäinen 🦔", status: .todo, by: .sami)
+        try store.createIssue(areaId: area.id, title: "Pääsiäinen", status: .todo, by: .sami)
         let areas = try #require(parse(tools.call("list_areas", [:])).arrayValue)
         #expect(areas.map { $0["key"]?.stringValue } == ["SISU", "KOTI"])
         #expect(areas.first?["openIssues"]?.intValue == 1)
         #expect(areas.last?["name"]?.stringValue == "Kotityöt")
+        #expect(areas.first?["icon"]?.stringValue == "pawprint")
+        #expect(areas.last?["icon"]?.stringValue == "square.grid.2x2")
 
         let hits = try #require(parse(tools.call("search", ["query": "PÄÄSIÄINEN"])).arrayValue)
         #expect(hits.first?["id"]?.stringValue == "SISU-1")
