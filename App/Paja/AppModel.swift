@@ -52,6 +52,9 @@ final class AppModel {
     var isCreatingArea = false
     /// Viimeisimmän latauksen virhe käyttäjälle näytettäväksi.
     var loadError: String?
+    /// Kasvaa jokaisen onnistuneen latauksen jälkeen. Näkymät lataavat oman datansa
+    /// uudelleen, kun arvo muuttuu (`.task(id:)`).
+    var revision = 0
 
     let store: Store
 
@@ -122,6 +125,7 @@ final class AppModel {
             shapingCount = snapshot.shapingCount
             currentCycle = snapshot.currentCycle
             loadError = nil
+            revision += 1
             // Valittu alue on voitu arkistoida toisaalla.
             if let id = selection.areaId, !snapshot.areas.contains(where: { $0.id == id }) {
                 selection = .myIssues

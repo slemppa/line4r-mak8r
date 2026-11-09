@@ -70,7 +70,12 @@ struct DetailView: View {
             if let error = model.loadError {
                 ErrorBanner(message: error)
             }
-            PlaceholderContent(systemImage: systemImage, title: title)
+            switch item {
+            case .myIssues: MyIssuesView()
+            case .areaIssues(let id): AreaIssuesView(areaId: id)
+            case .cycles: CyclesView()
+            default: PlaceholderContent(systemImage: systemImage, title: title)
+            }
         }
     }
 
