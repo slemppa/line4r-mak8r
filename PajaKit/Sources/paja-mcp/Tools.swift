@@ -537,8 +537,18 @@ private struct Args {
 // MARK: - Työkalumääritykset
 
 extension ToolRegistry {
-    private static func prop(_ type: JSONValue, _ description: String) -> JSONValue {
-        ["type": type, "description": .string(description)]
+    private static func prop(_ type: String, _ description: String) -> JSONValue {
+        ["type": .string(type), "description": .string(description)]
+    }
+
+    /// Kenttä, joka hyväksyy useamman tyypin (esim. teksti tai `null`). JSON Schema ilmaistaan
+    /// `anyOf`-listana, koska kaikki asiakkaat eivät hyväksy `type`-listaa.
+    private static func prop(anyOf types: [String], _ description: String) -> JSONValue {
+        ["anyOf": .array(types.map { ["type": .string($0)] }), "description": .string(description)]
+    }
+
+    private static func listProp(of itemType: String, _ description: String) -> JSONValue {
+        ["type": "array", "items": ["type": .string(itemType)], "description": .string(description)]
     }
 
     private static func tool(_ name: String, _ description: String, _ properties: [String: JSONValue] = [:],
@@ -548,8 +558,11 @@ extension ToolRegistry {
         return ToolDefinition(name: name, description: description, inputSchema: .object(schema))
     }
 
-    private static let text: JSONValue = "string"
-    private static let nullableText: JSONValue = ["string", "null"]
+    private static let text = "string"
+
+    private static func nullableText(_ description: String) -> JSONValue {
+        prop(anyOf: ["string", "null"], description)
+    }
 
     private static let areaRef = prop(text, "Alueen avain (esim. SISU) tai nimi")
     private static let projectRef = prop(text, "Projektin id tai nimi")
@@ -557,9 +570,9 @@ extension ToolRegistry {
     private static let issueRef = prop(text, "Issuen tunniste, esim. SISU-12")
     private static let issueStatus = prop(text, "Issuen tila: backlog, todo, inProgress, inReview, done, canceled")
     private static let projectStatus = prop(text, "Projektin tila: backlog, shaping, shaped, inProgress, done, canceled")
-    private static let priority = prop(["integer", "string"], "Prioriteetti: 0 = ei, 1 = urgent, 2 = high, 3 = medium, 4 = low")
+    private static let priority = prop(anyOf: ["integer", "string"], "Prioriteetti: 0 = ei, 1 = urgent, 2 = high, 3 = medium, 4 = low")
     private static let day = prop(text, "Päivä muodossa YYYY-MM-DD")
-    private static let labels = prop(["type": "array", "items": "string"], "Labelien nimet")
+    private static let labels = listProp(of: "string", "Labelien nimet")
 
     static let allDefinitions: [ToolDefinition] = [
         tool("list_areas", "Listaa alueet: avain, nimi, avoimet issuet ja käynnissä olevat projektit."),
@@ -587,7 +600,7 @@ extension ToolRegistry {
              required: ["area", "name"]),
         tool("update_project", "Päivittää projektin nimen, tilan, appetiten tai tavoitepäivän. null tyhjentää kentän.",
              ["project": projectRef, "area": areaScope, "name": prop(text, "Uusi nimi"), "status": projectStatus,
-              "appetite": prop(nullableText, "Appetite tai null"), "targetDate": prop(nullableText, "YYYY-MM-DD tai null")],
+              "appetite": nullableText("Appetite tai null"), "targetDate": nullableText("YYYY-MM-DD tai null")],
              required: ["project"]),
         tool("save_brief", "Korvaa projektin briefin markdownilla. Käytä ## Osio -otsikoita.",
              ["project": projectRef, "area": areaScope, "markdown": prop(text, "Koko brief markdownina")],
@@ -607,9 +620,9 @@ extension ToolRegistry {
         tool("update_issue", "Päivittää issuen. Vain annetut kentät muuttuvat; null tyhjentää projektin, cyclen, "
                 + "yläissuen tai eräpäivän, ja labels korvaa koko labelilistan.",
              ["id": issueRef, "title": prop(text, "Uusi otsikko"), "description": prop(text, "Uusi kuvaus"),
-              "status": issueStatus, "priority": priority, "project": prop(nullableText, "Projektin nimi/id tai null"),
-              "cycle": prop(nullableText, "Cyclen nimi tai null"), "parent": prop(nullableText, "Yläissue tai null"),
-              "labels": labels, "dueDate": prop(nullableText, "YYYY-MM-DD tai null")],
+              "status": issueStatus, "priority": priority, "project": nullableText("Projektin nimi/id tai null"),
+              "cycle": nullableText("Cyclen nimi tai null"), "parent": nullableText("Yläissue tai null"),
+              "labels": labels, "dueDate": nullableText("YYYY-MM-DD tai null")],
              required: ["id"]),
         tool("archive_issue", "Arkistoi issuen (poisto; palautettavissa sovelluksesta).",
              ["id": issueRef], required: ["id"]),

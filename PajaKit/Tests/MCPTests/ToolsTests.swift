@@ -46,6 +46,42 @@ private func parse(_ text: String) throws -> JSONValue {
         }
     }
 
+    /// Jokaisen työkalun inputSchema on validia JSON Schemaa: `type` on yksi sallittu tyyppinimi
+    /// (ei lista eikä objekti), objekteilla on `properties`, listoilla `items`, ja `required` viittaa
+    /// olemassa oleviin kenttiin. Claude Code hylkää muuten koko työkalun.
+    @Test func everyInputSchemaIsValidJSONSchema() throws {
+        let (_, tools, _) = try setUp()
+        for tool in tools.definitions {
+            var problems: [String] = []
+            validateSchema(tool.inputSchema, path: tool.name, problems: &problems)
+            #expect(tool.inputSchema["type"]?.stringValue == "object", "\(tool.name): juuren tyyppi")
+            #expect(problems.isEmpty, "\(problems.joined(separator: "; "))")
+        }
+    }
+
+    @Test func schemaValidatorRejectsBrokenSchemas() {
+        let broken: [JSONValue] = [
+            ["type": ["type": "array", "items": "string"]],
+            ["type": ["string", "null"]],
+            ["type": "array"],
+            ["type": "array", "items": "string"],
+            ["type": "object"],
+            ["type": "object", "properties": [:], "required": ["x"]],
+            ["type": "text"],
+            ["description": "ei tyyppiä"],
+            ["anyOf": []],
+        ]
+        for schema in broken {
+            var problems: [String] = []
+            validateSchema(schema, path: "x", problems: &problems)
+            #expect(!problems.isEmpty, "\(schema.serialized) pitäisi hylätä")
+        }
+        var problems: [String] = []
+        validateSchema(["anyOf": [["type": "string"], ["type": "null"]], "description": "ok"],
+                       path: "x", problems: &problems)
+        #expect(problems.isEmpty)
+    }
+
     @Test func getIssueReturnsBriefSummaryNotFullBrief() throws {
         let (store, tools, area) = try setUp()
         let filler = String(repeating: "Pitkää scope-tekstiä. ", count: 140)
@@ -272,5 +308,63 @@ private func parse(_ text: String) throws -> JSONValue {
         #expect(first["result"]?["protocolVersion"]?.stringValue == "2025-06-18")
         #expect(second["id"]?.intValue == 2)
         #expect(second["result"]?["tools"]?.arrayValue?.count == 20)
+    }
+}
+
+/// Tarkistaa JSON Schema -solmun rakenteen ja kerää ongelmat polkuineen.
+private func validateSchema(_ schema: JSONValue, path: String, problems: inout [String]) {
+    guard let node = schema.objectValue else {
+        problems.append("\(path): skeeman pitää olla objekti")
+        return
+    }
+    let allowed: Set<String> = ["object", "array", "string", "integer", "number", "boolean", "null"]
+    if let description = node["description"], description.stringValue == nil {
+        problems.append("\(path): description ei ole teksti")
+    }
+    if let anyOf = node["anyOf"] {
+        guard let options = anyOf.arrayValue, !options.isEmpty else {
+            problems.append("\(path): anyOf pitää olla ei-tyhjä lista")
+            return
+        }
+        for (index, option) in options.enumerated() {
+            validateSchema(option, path: "\(path).anyOf[\(index)]", problems: &problems)
+        }
+        return
+    }
+    guard let typeValue = node["type"] else {
+        problems.append("\(path): type tai anyOf puuttuu")
+        return
+    }
+    guard let type = typeValue.stringValue, allowed.contains(type) else {
+        problems.append("\(path): type ei ole sallittu tyyppinimi: \(typeValue.serialized)")
+        return
+    }
+    switch type {
+    case "array":
+        guard let items = node["items"] else {
+            problems.append("\(path): array ilman items-skeemaa")
+            return
+        }
+        validateSchema(items, path: "\(path).items", problems: &problems)
+    case "object":
+        guard let properties = node["properties"]?.objectValue else {
+            problems.append("\(path): object ilman properties-objektia")
+            return
+        }
+        for (key, value) in properties {
+            validateSchema(value, path: "\(path).\(key)", problems: &problems)
+        }
+        if let required = node["required"] {
+            guard let names = required.arrayValue?.compactMap(\.stringValue),
+                  names.count == required.arrayValue?.count else {
+                problems.append("\(path): required pitää olla tekstilista")
+                return
+            }
+            for name in names where properties[name] == nil {
+                problems.append("\(path): required-kenttää \(name) ei ole properties-objektissa")
+            }
+        }
+    default:
+        break
     }
 }
