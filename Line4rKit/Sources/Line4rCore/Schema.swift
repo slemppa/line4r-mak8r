@@ -139,7 +139,7 @@ enum Schema {
             let version: Int = try db.query("PRAGMA user_version").first?["user_version"] ?? 0
             if version < currentVersion {
                 for index in version..<currentVersion {
-                    try db.execute(migrations[index])
+                    try db.executeScript(migrations[index])
                 }
                 try db.execute("PRAGMA user_version = \(currentVersion)")
             }

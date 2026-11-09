@@ -100,18 +100,9 @@ public final class Connection {
 
     func setBusyTimeout(_ ms: Int32) { sqlite3_busy_timeout(handle, ms) }
 
-    /// Ajaa lauseen. Ilman parametreja hyväksyy useita puolipisteellä erotettuja lauseita.
+    /// Ajaa yhden lauseen. Parametrien määrä tarkistetaan aina, ja useampi lause heittää
+    /// virheen — monilauseisille skripteille (migraatiot) on `executeScript(_:)`.
     public func execute(_ sql: String, _ args: [SQLValue] = []) throws {
-        if args.isEmpty {
-            var err: UnsafeMutablePointer<CChar>?
-            let rc = sqlite3_exec(handle, sql, nil, nil, &err)
-            if rc != SQLITE_OK {
-                let message = err.map { String(cString: $0) } ?? lastErrorMessage
-                sqlite3_free(err)
-                throw SQLiteError(code: rc, message: message)
-            }
-            return
-        }
         let stmt = try prepare(sql, args)
         defer { sqlite3_finalize(stmt) }
         while true {
@@ -121,12 +112,31 @@ public final class Connection {
         }
     }
 
+    /// Ajaa useita puolipisteellä erotettuja lauseita ilman parametreja (esim. migraatiot).
+    public func executeScript(_ sql: String) throws {
+        var err: UnsafeMutablePointer<CChar>?
+        let rc = sqlite3_exec(handle, sql, nil, nil, &err)
+        if rc != SQLITE_OK {
+            let message = err.map { String(cString: $0) } ?? lastErrorMessage
+            sqlite3_free(err)
+            throw SQLiteError(code: rc, message: message)
+        }
+    }
+
+    /// Onko yhteys autocommit-tilassa eli ei avointa transaktiota.
+    public var isAutocommit: Bool { sqlite3_get_autocommit(handle) != 0 }
+
     /// Ajaa kyselyn ja palauttaa kaikki rivit.
     public func query(_ sql: String, _ args: [SQLValue] = []) throws -> [Row] {
         let stmt = try prepare(sql, args)
         defer { sqlite3_finalize(stmt) }
         let count = sqlite3_column_count(stmt)
         let names = (0..<count).map { String(cString: sqlite3_column_name(stmt, $0)) }
+        if Set(names).count != names.count {
+            let duplicates = Set(names.filter { name in names.count(where: { $0 == name }) > 1 })
+            throw SQLiteError(code: SQLITE_MISUSE,
+                              message: "kyselyssä on sama sarakenimi useasti (\(duplicates.sorted().joined(separator: ", "))): \(sql)")
+        }
         var rows: [Row] = []
         while true {
             let rc = sqlite3_step(stmt)
@@ -150,8 +160,22 @@ public final class Connection {
 
     private func prepare(_ sql: String, _ args: [SQLValue]) throws -> OpaquePointer {
         var stmt: OpaquePointer?
-        let rc = sqlite3_prepare_v2(handle, sql, -1, &stmt, nil)
-        guard rc == SQLITE_OK, let stmt else { throw error(rc) }
+        var trailing = ""
+        let rc = sql.withCString { cSQL in
+            var tail: UnsafePointer<CChar>?
+            let rc = sqlite3_prepare_v2(handle, cSQL, -1, &stmt, &tail)
+            if let tail { trailing = String(cString: tail) }
+            return rc
+        }
+        guard rc == SQLITE_OK else { throw error(rc) }
+        guard let stmt else {
+            throw SQLiteError(code: SQLITE_MISUSE, message: "tyhjä SQL-lause: \(sql)")
+        }
+        guard trailing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            sqlite3_finalize(stmt)
+            throw SQLiteError(code: SQLITE_MISUSE,
+                              message: "useita lauseita; käytä executeScript(_:): \(sql)")
+        }
         let expected = Int(sqlite3_bind_parameter_count(stmt))
         guard expected == args.count else {
             sqlite3_finalize(stmt)
@@ -178,7 +202,9 @@ public final class Connection {
         switch sqlite3_column_type(stmt, i) {
         case SQLITE_INTEGER: .int(Int(sqlite3_column_int64(stmt, i)))
         case SQLITE_FLOAT: .double(sqlite3_column_double(stmt, i))
-        case SQLITE_TEXT: .text(String(cString: sqlite3_column_text(stmt, i)))
+        case SQLITE_TEXT:
+            // sqlite3_column_text voi palauttaa nil (esim. muistin loppuessa).
+            if let text = sqlite3_column_text(stmt, i) { .text(String(cString: text)) } else { .null }
         case SQLITE_BLOB:
             // Skeemassa ei ole BLOB-sarakkeita; luetaan varmuuden vuoksi UTF-8-tekstinä.
             if let bytes = sqlite3_column_blob(stmt, i) {

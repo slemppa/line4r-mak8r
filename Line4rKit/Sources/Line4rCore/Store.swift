@@ -8,11 +8,14 @@ public final class Store: @unchecked Sendable {
     public static let changeNotification = "com.line4r.db.changed"
 
     public let path: String
+    /// Tämän Storen postaama notifikaatio (testit käyttävät omaa nimeä).
+    public let notificationName: String
     private let connection: Connection
     private let lock = NSRecursiveLock()
 
-    public init(path: String) throws {
+    public init(path: String, notificationName: String = Store.changeNotification) throws {
         self.path = path
+        self.notificationName = notificationName
         if path != ":memory:" && !path.hasPrefix("file:") {
             let dir = URL(fileURLWithPath: path).deletingLastPathComponent()
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -34,35 +37,65 @@ public final class Store: @unchecked Sendable {
 
     /// Ajaa `body`:n `BEGIN IMMEDIATE … COMMIT` -transaktiossa ja postaa onnistuneen
     /// commitin jälkeen muutosilmoituksen. Virhe peruu transaktion.
+    ///
+    /// Sisäkkäin (toisen `write`n tai `read`in sisällä) ajetaan `SAVEPOINT`issa: sisemmän
+    /// virhe peruu vain sen omat muutokset, ja ilmoitus postataan vasta uloimman COMMITin jälkeen.
     public func write<T>(_ body: (Connection) throws -> T) throws -> T {
-        let result: T = try lock.withLock {
-            try connection.execute("BEGIN IMMEDIATE")
-            do {
-                let value = try body(connection)
-                try connection.execute("COMMIT")
-                return value
-            } catch {
-                try? connection.execute("ROLLBACK")
-                throw error
-            }
-        }
-        notify_post(Store.changeNotification)
-        return result
+        try transaction(write: true, body)
     }
 
     /// Ajaa `body`:n lukutransaktiossa, joten se näkee yhtenäisen tilannekuvan.
+    /// Sisäkkäin `body` ajetaan suoraan ulomman transaktion sisällä.
     public func read<T>(_ body: (Connection) throws -> T) throws -> T {
-        try lock.withLock {
-            try connection.execute("BEGIN DEFERRED")
+        try transaction(write: false, body)
+    }
+
+    // MARK: - Transaktiot
+
+    /// Sisäkkäisten `read`/`write`-kutsujen syvyys. Vain lukon sisällä.
+    private var depth = 0
+    /// Onko uloimmassa transaktiossa kirjoitettu (eli postataanko COMMITin jälkeen). Vain lukon sisällä.
+    private var wroteInTransaction = false
+
+    private func transaction<T>(write: Bool, _ body: (Connection) throws -> T) throws -> T {
+        var shouldNotify = false
+        let value: T = try lock.withLock {
+            if depth == 0 {
+                precondition(connection.isAutocommit, "yhteydellä on avoin transaktio Storen ulkopuolelta")
+                try connection.execute(write ? "BEGIN IMMEDIATE" : "BEGIN DEFERRED")
+                depth = 1
+                wroteInTransaction = write
+                defer { depth = 0; wroteInTransaction = false }
+                do {
+                    let value = try body(connection)
+                    try connection.execute("COMMIT")
+                    shouldNotify = wroteInTransaction
+                    return value
+                } catch {
+                    try? connection.execute("ROLLBACK")
+                    throw error
+                }
+            }
+
+            depth += 1
+            defer { depth -= 1 }
+            guard write else { return try body(connection) }
+
+            let savepoint = "line4r_sp\(depth)"
+            try connection.execute("SAVEPOINT \(savepoint)")
             do {
                 let value = try body(connection)
-                try connection.execute("COMMIT")
+                try connection.execute("RELEASE \(savepoint)")
+                wroteInTransaction = true
                 return value
             } catch {
-                try? connection.execute("ROLLBACK")
+                try? connection.execute("ROLLBACK TO \(savepoint)")
+                try? connection.execute("RELEASE \(savepoint)")
                 throw error
             }
         }
+        if shouldNotify { notify_post(notificationName) }
+        return value
     }
 
     // MARK: - Apurit kirjoituspoluille
