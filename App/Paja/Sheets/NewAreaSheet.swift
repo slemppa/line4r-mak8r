@@ -89,7 +89,7 @@ struct NewAreaSheet: View {
             if let created {
                 dismiss()
                 model.expandedAreas.insert(created.id)
-                model.selection = .areaIssues(created.id)
+                model.selection = .areaProjects(created.id)
             }
         }
     }

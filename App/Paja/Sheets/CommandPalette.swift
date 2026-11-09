@@ -76,13 +76,13 @@ struct CommandPalette: View {
             })
         }
         for area in model.areas {
-            items.append(PaletteItem(id: "go-area-\(area.id)", title: "Siirry: \(area.name) – Issues",
-                                     icon: .symbol(Theme.areaSymbol(area.icon))) {
-                model.selection = .areaIssues(area.id)
-            })
             items.append(PaletteItem(id: "go-area-projects-\(area.id)", title: "Siirry: \(area.name) – Projects",
                                      icon: .symbol(Theme.areaSymbol(area.icon))) {
                 model.selection = .areaProjects(area.id)
+            })
+            items.append(PaletteItem(id: "go-area-\(area.id)", title: "Siirry: \(area.name) – Issues",
+                                     icon: .symbol(Theme.areaSymbol(area.icon))) {
+                model.selection = .areaIssues(area.id)
             })
         }
         return items

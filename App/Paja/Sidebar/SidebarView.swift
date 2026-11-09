@@ -24,8 +24,8 @@ struct SidebarView: View {
             Section {
                 ForEach(model.areas) { area in
                     DisclosureGroup(isExpanded: expanded(area.id)) {
-                        row("Issues", "circle.dashed", .areaIssues(area.id), active)
                         row("Projects", "cube", .areaProjects(area.id), active)
+                        row("Issues", "circle.dashed", .areaIssues(area.id), active)
                         row("Docs", "doc.text", .areaDocs(area.id), active)
                     } label: {
                         AreaRow(area: area, isActive: active.areaId == area.id)
