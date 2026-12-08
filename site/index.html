@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fi" data-mk-product="paja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F10">
+<title>Paja – projektit ja Clauden muisti Macille</title>
+<meta name="description" content="Paja on natiivi Mac-sovellus omien projektien hallintaan ja samalla Clauden projektimuisti. Kaikki data pysyy omalla koneella yhdessä SQLite-tiedostossa.">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:title" content="Paja">
+<meta property="og:description" content="Projektit ja Clauden muisti samassa paikassa.">
+<meta property="og:image" content="https://paja.mak8r.fi/icon.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">Paja</a>
+  <nav><a href="/privacy">Tietosuoja</a></nav>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+    <h1>Projektit ja Clauden muisti samassa paikassa.</h1>
+    <p class="lead">Paja on natiivi Mac-sovellus omien projektien hallintaan. Alueet, projektit ja issuet ovat yhdessä näkymässä, ja Claude lukee ja kirjoittaa samaa dataa MCP:n kautta.</p>
+    <div class="cta">
+      <!-- PLACEHOLDER: jakelukanava (lataus vai TestFlight) on päättämättä. Vaihda tähän latauslinkki, kun se on päätetty. -->
+      <span class="soon" data-placeholder="jakelu"><span class="dot"></span>Lataus: jakelukanava päätetään myöhemmin</span>
+      <span class="ask">Kysy lisää: <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a></span>
+    </div>
+    </div>
+    <img class="hero-icon" src="/icon.png" alt="Pajan kuvake" width="256" height="256">
+  </section>
+
+  <section class="wrap shot-main" aria-label="Kuvakaappaus Pajasta">
+    <picture>
+      <source srcset="/img/issues-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="/img/issues-light.webp" width="2000" height="1257" alt="Pajan issuelista: alueen issuet ryhmiteltyinä tilan mukaan, sivupalkissa Inbox, Projects, Shaping, Cycles ja alueet.">
+    </picture>
+  </section>
+
+  <section class="wrap features">
+    <div class="feature">
+      <h2>Alueet, projektit ja issuet</h2>
+      <p>Jokaisella alueella on omat projektinsa ja issuensa tunnisteilla kuten KAUP-12. Issueilla on tila, prioriteetti, labelit, eräpäivä ja alaissuet.</p>
+    </div>
+    <div class="feature">
+      <h2>Brief ja päätöshistoria</h2>
+      <p>Projektilla on brief, jonka osiot täytetään ennen työn aloittamista, ja kommenteista erottuvat tehdyt päätökset. Shaping-näkymä näyttää, mitkä briefit ovat vielä kesken.</p>
+    </div>
+    <div class="feature">
+      <h2>Claude käyttää samaa dataa</h2>
+      <p>MCP-palvelin tulee sovelluksen mukana. Claude listaa, luo ja päivittää issueita ja projekteja, ja muutokset näkyvät avoimessa sovelluksessa heti. Inbox kokoaa Clauden tekemät muutokset.</p>
+    </div>
+    <div class="feature">
+      <h2>Kaikki omalla koneella</h2>
+      <p>Data on yhdessä SQLite-tiedostossa Macillasi. Ei pilveä, ei tiliä eikä taustapalvelinta.</p>
+    </div>
+  </section>
+
+  <section class="wrap gallery" aria-label="Lisää kuvakaappauksia">
+    <figure>
+      <picture>
+        <source srcset="/img/project-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="shot" src="/img/project-light.webp" width="2000" height="1257" loading="lazy" alt="Projektinäkymä: brief osioineen, projektin tila, appetite, tavoitepäivä ja issuet.">
+      </picture>
+      <figcaption>Projektin brief, eteneminen ja issuet yhdellä sivulla.</figcaption>
+    </figure>
+    <figure>
+      <picture>
+        <source srcset="/img/shaping-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="shot" src="/img/shaping-light.webp" width="2000" height="1257" loading="lazy" alt="Shaping-näkymä: shapattavat projektit, appetite ja briefin valmius osioina.">
+      </picture>
+      <figcaption>Shaping näyttää, montako briefin osiota on täytetty.</figcaption>
+    </figure>
+    <figure>
+      <picture>
+        <source srcset="/img/issue-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="shot" src="/img/issue-light.webp" width="2000" height="1257" loading="lazy" alt="Issuenäkymä: kuvaus, alaissuet, kommentit ja päätös sekä ominaisuudet sivussa.">
+      </picture>
+      <figcaption>Issuen kommentit, päätökset ja alaissuet.</figcaption>
+    </figure>
+    <figure>
+      <picture>
+        <source srcset="/img/inbox-dark.webp" media="(prefers-color-scheme: dark)">
+        <img class="shot" src="/img/inbox-light.webp" width="2000" height="1257" loading="lazy" alt="Inbox: lista Clauden tekemistä muutoksista kellonaikoineen.">
+      </picture>
+      <figcaption>Inbox kertoo, mitä Claude on muuttanut.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap keys">
+    <h2>Näppäimistöllä nopeammin</h2>
+    <ul>
+      <li><kbd>⌘K</kbd> Hae ja siirry</li>
+      <li><kbd>C</kbd> Uusi issue</li>
+      <li><kbd>⇧⌘N</kbd> Uusi projekti</li>
+      <li><kbd>J</kbd><kbd>K</kbd> Liiku listassa</li>
+      <li><kbd>↩</kbd> Avaa issue</li>
+      <li><kbd>S</kbd> Vaihda tila</li>
+      <li><kbd>P</kbd> Vaihda prioriteetti</li>
+      <li><kbd>⌘↩</kbd> Tallenna tai lähetä</li>
+    </ul>
+    <picture>
+      <source srcset="/img/palette-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot palette" src="/img/palette-light.webp" width="2000" height="1257" loading="lazy" alt="⌘K-paletti: haku ja komennot kuten New Issue ja Go to Projects.">
+    </picture>
+  </section>
+
+  <section class="wrap claude">
+    <h2>Yhdistä Claude</h2>
+    <p>Lisää Pajan MCP-palvelin Claude Codeen yhdellä komennolla. Issueihin viitataan tunnisteilla, alueisiin avaimella ja projekteihin nimellä.</p>
+    <pre><code>claude mcp add paja --scope user -- ~/Applications/Paja.app/Contents/MacOS/paja-mcp</code></pre>
+  </section>
+
+  <section class="wrap privacy">
+    <h2>Datasi pysyy sinun</h2>
+    <p>Paja ja sen MCP-palvelin käyttävät samaa tietokantaa omalla Macillasi, eikä Mak8r näe projektejasi. Kun yhdistät Clauden, Claude lukee vain sen, minkä se hakee MCP-työkaluilla keskustelun aikana. Lue lisää <a href="/privacy">tietosuojaselosteesta</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <a class="lockup" href="https://mak8r.fi" aria-label="Paja, Mak8r-tuote">Paja <small>Mak<b>8</b>r</small></a>
+  <a href="https://mak8r.fi">Mak8r-tuote</a>
+  <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a>
+  <span class="legal">© 2026 Mak8r · <a href="/privacy">Tietosuoja</a> · <a href="https://mak8r.fi">mak8r.fi</a></span>
+</footer>
+</body>
+</html>

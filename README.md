@@ -93,3 +93,9 @@ Yksikirjaimiset näppäimet toimivat vain, kun tekstikenttä ei ole aktiivinen.
 (`scripts/install-mac-app.sh`), pikatesti (`scripts/smoke-test.js`) ja HTTP-API:n kuvaus
 (`docs/API.md`). Se on säilytetty viitteeksi ja tuonnin lähdemuodon dokumentaatioksi; sitä ei
 enää käytetä eikä kehitetä. Tarvittaessa sen voi ajaa kansiossa `legacy/` komennolla `npm start`.
+
+## Tuotesivu (site/)
+
+`site/` on staattinen tuotesivu osoitteeseen paja.mak8r.fi (Cloudflare Pages, ks. `site/wrangler.toml`).
+Tyylit tulevat Mak8r-brändipaketin `tokens.css`-kopiosta. Kuvakaappaukset (`site/img/`) on otettu
+keksityllä demodatalla, ei oikeasta kannasta. Sivua ei ole vielä julkaistu.

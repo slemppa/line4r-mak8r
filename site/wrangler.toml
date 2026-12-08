@@ -1,0 +1,5 @@
+# Cloudflare Pages: paja.mak8r.fi. Staattinen sivu ilman build-vaihetta; tämä kansio julkaistaan sellaisenaan.
+# Julkaisu (ei vielä tehty): npx wrangler pages deploy
+name = "paja-site"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"

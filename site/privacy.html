@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fi" data-mk-product="paja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0F10">
+<title>Tietosuoja – Paja</title>
+<meta name="description" content="Pajan tietosuojaseloste / Privacy policy.">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">Paja</a>
+  <nav><a href="/">Etusivu</a></nav>
+</header>
+<main class="wrap narrow doc">
+  <h1>Tietosuojaseloste</h1>
+  <p class="muted">Päivitetty 8.12.2026</p>
+
+  <h2>Missä tiedot ovat</h2>
+  <ul>
+    <li>Paja toimii kokonaan käyttäjän Macissa. Kaikki alueet, projektit, issuet, kommentit ja dokumentit tallennetaan yhteen SQLite-tiedostoon polkuun <code>~/Library/Application Support/Paja/paja.sqlite</code>.</li>
+    <li>Sovellukseen ei kirjauduta, eikä Mak8r Oy:llä ole palvelinta, joka vastaanottaisi, tallentaisi tai käsittelisi käyttäjän tietoja.</li>
+  </ul>
+
+  <h2>Claude ja MCP</h2>
+  <p>Sovelluksen mukana tulee MCP-palvelin (<code>paja-mcp</code>), joka käyttää samaa tietokantaa. Jos käyttäjä yhdistää sen Claudeen, Claude voi lukea ja muuttaa Pajan tietoja MCP-työkaluilla. Claudelle päätyy vain se, minkä Claude keskustelun aikana hakee, ja sitä käsitellään käyttäjän Claude-palvelun ehtojen mukaisesti. MCP-palvelin ei ota yhteyttä verkkoon.</p>
+
+  <h2>Jakaminen</h2>
+  <p>Mak8r Oy ei kerää, jaa, myy eikä siirrä Pajan tietoja kolmansille osapuolille.</p>
+
+  <h2>Tietojen poistaminen</h2>
+  <p>Tiedot poistuvat, kun käyttäjä poistaa tietokantatiedoston. MCP-yhteyden saa poistettua komennolla <code>claude mcp remove paja</code>.</p>
+
+  <h2>Yhteystiedot</h2>
+  <p>Mak8r Oy, <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a></p>
+
+  <div class="lang" lang="en">
+    <h1>Privacy policy</h1>
+    <p>Paja is a native macOS app that runs entirely on the user's Mac. All areas, projects, issues, comments and documents are stored in a single SQLite file at <code>~/Library/Application Support/Paja/paja.sqlite</code>. There is no account, and Mak8r Oy operates no server that receives, stores or processes user data.</p>
+    <p>The app ships with an MCP server (<code>paja-mcp</code>) that uses the same database. If the user connects it to Claude, Claude can read and change Paja data through MCP tools. Only what Claude fetches during a conversation is sent to Claude, and it is handled under the terms of the user's Claude service. The MCP server makes no network connections.</p>
+    <p>Mak8r Oy does not collect, share, sell or transfer Paja data to third parties. Data is removed by deleting the database file; the MCP connection is removed with <code>claude mcp remove paja</code>. Contact: Mak8r Oy, <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a>.</p>
+  </div>
+</main>
+<footer class="wrap foot">
+  <a class="lockup" href="https://mak8r.fi" aria-label="Paja, Mak8r-tuote">Paja <small>Mak<b>8</b>r</small></a>
+  <a href="https://mak8r.fi">Mak8r-tuote</a>
+  <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a>
+  <span class="legal">© 2026 Mak8r · <a href="/privacy">Tietosuoja</a> · <a href="https://mak8r.fi">mak8r.fi</a></span>
+</footer>
+</body>
+</html>
