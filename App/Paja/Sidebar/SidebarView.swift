@@ -160,7 +160,7 @@ private struct SidebarRow: View {
             .hoverRow(isSelected: isActive, hover: Theme.sidebarHover, selection: Theme.sidebarSelection)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)
         .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }

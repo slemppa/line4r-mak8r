@@ -141,7 +141,7 @@ private struct InboxRow: View {
             .hoverRow()
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)
         .help(item.summary)
     }
 

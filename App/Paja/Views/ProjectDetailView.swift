@@ -288,7 +288,7 @@ struct DocRow: View {
             .hoverRow()
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)
     }
 
     /// Ensimmäinen ei-tyhjä rivi ilman otsikkomerkkejä.

@@ -161,7 +161,7 @@ struct RootView: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
             }
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isOpen)
+        .animation(reduceMotion ? .easeOut(duration: 0.14) : Mak8rBrand.Motion.spring, value: isOpen)
     }
 
     private func closeOverlay() {

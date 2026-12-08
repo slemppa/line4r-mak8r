@@ -229,3 +229,31 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
     /// Ensisijainen painike (ks. `PrimaryButtonStyle`).
     static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
 }
+
+/// Rivien ja listapainikkeiden painallus: korostus näkyy heti hiiren painalluksessa, ei vasta
+/// vapautuksessa, ja katoaa ilman animaatiota. Ei muuta asettelua eikä fokusta.
+struct RowButtonStyle: ButtonStyle {
+    var cornerRadius: CGFloat = Mak8rBrand.Radius.sm
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(Theme.pressedOverlay)
+                        .allowsHitTesting(false)
+                }
+            }
+            .transaction { $0.disablesAnimations = true }
+    }
+}
+
+extension ButtonStyle where Self == RowButtonStyle {
+    /// Listarivin painike (ks. `RowButtonStyle`).
+    static var row: RowButtonStyle { RowButtonStyle() }
+}
+
+extension Theme {
+    /// Painetun rivin kerros hover- tai valintataustan päällä.
+    static let pressedOverlay = Mak8rBrand.ink.opacity(0.06)
+}

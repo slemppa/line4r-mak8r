@@ -30,6 +30,12 @@ struct IssueRow: View {
         let isSelected = selectedIssueId == issue.id
         // Chipit lasketaan kerran per piirto; ViewThatFits kokeilee samoja malleja eri rajoilla.
         let chips = chipModels()
+        Button { openIssue?(node.issue.id) } label: { content(issue: issue, isSelected: isSelected, chips: chips) }
+            .buttonStyle(.row)
+            .help(node.issue.title)
+    }
+
+    private func content(issue: Issue, isSelected: Bool, chips: [ChipModel]) -> some View {
         HStack(spacing: 10) {
             PriorityIcon(priority: issue.priority)
             Text(node.issue.identifier)
@@ -66,8 +72,6 @@ struct IssueRow: View {
         .frame(height: Theme.rowHeight)
         .hoverRow(isSelected: isSelected)
         .contentShape(Rectangle())
-        .onTapGesture { openIssue?(node.issue.id) }
-        .help(node.issue.title)
     }
 
     fileprivate struct ChipModel: Identifiable {
@@ -265,6 +269,8 @@ struct IssueGroupHeader: View {
     var isCollapsed: Bool
     var toggle: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 8) {
@@ -272,6 +278,7 @@ struct IssueGroupHeader: View {
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.tertiary)
                     .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                    .animation(reduceMotion ? nil : Mak8rBrand.Motion.spring, value: isCollapsed)
                     .frame(width: 10)
                 StatusIcon(status: status)
                 Text(status.title)
@@ -286,7 +293,7 @@ struct IssueGroupHeader: View {
             .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.row)
         .padding(.top, 4)
         .padding(.bottom, 2)
         .accessibilityLabel("\(status.title), \(count) issueta")
@@ -332,7 +339,7 @@ struct TabPills<Tab: Hashable>: View {
                                                         lineWidth: 0.5))
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowButtonStyle(cornerRadius: 11))
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
             Spacer(minLength: 0)
