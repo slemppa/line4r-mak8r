@@ -12,9 +12,9 @@ public enum IssueTab: String, Sendable, Hashable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .active: "Aktiiviset"
+        case .active: "Active"
         case .backlog: "Backlog"
-        case .all: "Kaikki"
+        case .all: "All"
         }
     }
 

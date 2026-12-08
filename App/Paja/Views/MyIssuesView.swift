@@ -11,7 +11,7 @@ struct MyIssuesView: View {
         VStack(spacing: 0) {
             TabPills(tabs: IssueTab.pills, selection: $tab)
             IssueLoadContent(state: state, areas: model.areasById,
-                             emptyTitle: tab == .backlog ? "Backlog on tyhjä" : "Ei issueita")
+                             emptyTitle: tab == .backlog ? "Backlog is empty" : "No issues")
         }
         .task(id: IssueLoadKey(tab: tab, revision: model.revision)) {
             let store = model.store, tab = tab
@@ -66,13 +66,13 @@ struct IssueLoadState {
 struct IssueLoadContent: View {
     var state: IssueLoadState
     var areas: [String: Area] = [:]
-    var emptyTitle = "Ei issueita"
+    var emptyTitle = "No issues"
     /// Jos annettu, näytetään vain, kun tila kuuluu tähän rajaukseen.
     var scope: String?
 
     var body: some View {
         if let error = state.error, state.groups == nil {
-            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+            EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
         } else if let groups = state.groups, scope == nil || scope == state.scope {
             IssueListView(groups: groups, areas: areas, emptyTitle: emptyTitle)
         } else {

@@ -48,13 +48,13 @@ struct ProjectsView: View {
         if let rows {
             let visible = rows.filter { filter.includes($0.project.status) }
             if visible.isEmpty {
-                EmptyListView(title: filter == .all ? "Ei projekteja" : "Ei projekteja tässä tilassa",
+                EmptyListView(title: filter == .all ? "No projects" : "No projects with this status",
                               systemImage: "cube")
             } else {
                 table(visible)
             }
         } else if let error {
-            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+            EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
         } else {
             Color.clear
         }
@@ -63,15 +63,15 @@ struct ProjectsView: View {
     private func table(_ rows: [ProjectRow]) -> some View {
         let areas = model.areasById
         return Table(rows, selection: $selection) {
-            TableColumn("Nimi") { row in
+            TableColumn("Name") { row in
                 ProjectNameCell(row: row, area: areas[row.project.areaId], showsArea: areaId == nil)
             }
             .width(min: 200, ideal: 340)
-            TableColumn("Eteneminen") { row in
+            TableColumn("Progress") { row in
                 ProgressCell(done: row.done, total: row.total)
             }
             .width(min: 96, ideal: 130, max: 180)
-            TableColumn("Tila") { row in
+            TableColumn("Status") { row in
                 HStack(spacing: 7) {
                     ProjectStatusIcon(status: row.project.status)
                     Text(row.project.status.title)
@@ -106,7 +106,7 @@ struct ProjectsView: View {
         // Valinta vain valitsee (nuolinäppäimet liikkuvat); kaksoisnapsautus tai Return avaa.
         .contextMenu(forSelectionType: String.self) { ids in
             if let id = ids.first, ids.count == 1 {
-                Button("Avaa projekti") { onOpen(id) }
+                Button("Open Project") { onOpen(id) }
             }
         } primaryAction: { ids in
             if let id = ids.first { onOpen(id) }

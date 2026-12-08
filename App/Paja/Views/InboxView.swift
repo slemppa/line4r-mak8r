@@ -24,7 +24,7 @@ struct InboxView: View {
     @ViewBuilder private var content: some View {
         if let items {
             if items.isEmpty {
-                EmptyListView(title: "Ei Clauden muutoksia viimeisen 30 päivän ajalta", systemImage: "tray")
+                EmptyListView(title: "No changes by Claude in the last 30 days", systemImage: "tray")
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -47,7 +47,7 @@ struct InboxView: View {
                 .scrollContentBackground(.hidden)
             }
         } else if let error {
-            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+            EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
         } else {
             Color.clear
         }
@@ -101,9 +101,9 @@ private struct InboxDay: Identifiable {
     }
 
     static func title(_ day: String) -> String {
-        if day == DisplayDate.today() { return "Tänään" }
+        if day == DisplayDate.today() { return "Today" }
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
-        if day == DisplayDate.day(yesterday) { return "Eilen" }
+        if day == DisplayDate.day(yesterday) { return "Yesterday" }
         return DisplayDate.short(day) ?? day
     }
 }
@@ -160,6 +160,6 @@ private struct InboxRow: View {
     private var time: String {
         guard let date = DisplayDate.date(item.createdAt) else { return "" }
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return String(format: "klo %d.%02d", c.hour ?? 0, c.minute ?? 0)
+        return String(format: "%d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 }

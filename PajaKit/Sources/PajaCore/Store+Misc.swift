@@ -12,9 +12,9 @@ public enum CommentKind: String, Sendable, Hashable, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .note: "Kommentti"
-        case .decision: "Päätös"
-        case .progress: "Edistyminen"
+        case .note: "Comment"
+        case .decision: "Decision"
+        case .progress: "Progress"
         }
     }
 }

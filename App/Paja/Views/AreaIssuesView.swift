@@ -12,7 +12,7 @@ struct AreaIssuesView: View {
         VStack(spacing: 0) {
             TabPills(tabs: IssueTab.pills, selection: $tab)
             // Toisen alueen vanhaa listaa ei näytetä, kun alue vaihtuu.
-            IssueLoadContent(state: state, emptyTitle: tab == .backlog ? "Backlog on tyhjä" : "Ei issueita",
+            IssueLoadContent(state: state, emptyTitle: tab == .backlog ? "Backlog is empty" : "No issues",
                              scope: areaId)
         }
         .task(id: IssueLoadKey(tab: tab, revision: model.revision, scope: areaId)) {

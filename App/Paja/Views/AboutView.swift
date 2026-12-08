@@ -6,7 +6,7 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             AboutPane()
-                .tabItem { Label("Tietoja", systemImage: "info.circle") }
+                .tabItem { Label("About", systemImage: "info.circle") }
         }
         .tint(Theme.accent)
         .font(Theme.rowFont)
@@ -32,7 +32,7 @@ private struct AboutPane: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Mak8rBrand.Space.s1) {
                     Mak8rLockup(product: "Paja")
-                    Text("Versio \(version)")
+                    Text("Version \(version)")
                         .font(Mak8rBrand.mono(11.5))
                         .foregroundStyle(Mak8rBrand.muted)
                         .textSelection(.enabled)
@@ -72,7 +72,7 @@ struct Mak8rProductLink: View {
     @State private var isHovered = false
 
     var body: some View {
-        Link("Mak8r-tuote", destination: URL(string: "https://mak8r.fi")!)
+        Link("A Mak8r product", destination: URL(string: "https://mak8r.fi")!)
             .font(Theme.rowFont)
             .foregroundStyle(Theme.accent)
             .underline(isHovered)

@@ -169,7 +169,7 @@ private struct BlockView: View {
             ```
             let size = 512
             ```
-            """, emptySectionPlaceholder: "Ei vielä kirjoitettu")
+            """, emptySectionPlaceholder: "Not written yet")
         .padding(24)
     }
     .frame(width: 520, height: 600)

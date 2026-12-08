@@ -103,7 +103,7 @@ private struct IssueMainColumn: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Avaa yläissue")
+                .help("Open parent issue")
                 .padding(.bottom, 10)
             }
             TitleField(issue: issue)
@@ -128,7 +128,7 @@ private struct TitleField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("Otsikko", text: $text, axis: .vertical)
+        TextField("Title", text: $text, axis: .vertical)
             .textFieldStyle(.plain)
             .font(Mak8rBrand.sans(22, weight: .semibold))
             .tracking(-0.3)
@@ -137,7 +137,7 @@ private struct TitleField: View {
             .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
             .onAppear { text = issue.title }
             .onChange(of: issue.title) { _, title in if !focused { text = title } }
-            .accessibilityLabel("Otsikko")
+            .accessibilityLabel("Title")
     }
 
     private func commit() {
@@ -157,11 +157,11 @@ private struct DescriptionSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeading(title: "Kuvaus") {
+            SectionHeading(title: "Description") {
                 if isEditing {
-                    Button("Peru") { isEditing = false }
+                    Button("Cancel") { isEditing = false }
                         .keyboardShortcut(.cancelAction)
-                    Button("Tallenna") { save() }
+                    Button("Save") { save() }
                         .keyboardShortcut(.return, modifiers: .command)
                         .buttonStyle(.primary)
                 } else {
@@ -170,9 +170,9 @@ private struct DescriptionSection: View {
                         isEditing = true
                         focused = true
                     } label: {
-                        Label("Muokkaa", systemImage: "pencil")
+                        Label("Edit", systemImage: "pencil")
                     }
-                    .help("Muokkaa kuvausta")
+                    .help("Edit description")
                 }
             }
             if isEditing {
@@ -185,7 +185,7 @@ private struct DescriptionSection: View {
                     .focused($focused)
                     .onAppear { focused = true }
             } else if issue.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text("Ei kuvausta.")
+                Text("No description.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
@@ -209,17 +209,17 @@ private struct SubIssuesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeading(title: "Alaissuet", detail: detail.children.isEmpty ? nil : progressText) {
+            SectionHeading(title: "Sub-issues", detail: detail.children.isEmpty ? nil : progressText) {
                 Button {
                     model.sheet = .newIssue(NewIssueContext(areaId: issue.areaId, projectId: issue.projectId,
                                                             parentId: issue.id))
                 } label: {
-                    Label("Lisää", systemImage: "plus")
+                    Label("Add", systemImage: "plus")
                 }
-                .help("Uusi alaissue")
+                .help("New sub-issue")
             }
             if detail.children.isEmpty {
-                Text("Ei alaissueita.")
+                Text("No sub-issues.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
@@ -246,7 +246,7 @@ private struct CommentsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeading(title: "Kommentit", detail: detail.comments.isEmpty ? nil : "\(detail.comments.count)") {
+            SectionHeading(title: "Comments", detail: detail.comments.isEmpty ? nil : "\(detail.comments.count)") {
                 EmptyView()
             }
             VStack(alignment: .leading, spacing: 10) {
@@ -332,23 +332,23 @@ private struct CommentComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("Kirjoita kommentti…", text: $text, axis: .vertical)
+            TextField("Write a comment…", text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(Theme.rowFont)
                 .lineLimit(2...10)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous)
                     .strokeBorder(Theme.panelBorder, lineWidth: 0.5))
-                .accessibilityLabel("Kommentti")
+                .accessibilityLabel("Comment")
             HStack(spacing: 8) {
-                Picker("Laji", selection: $kind) {
+                Picker("Kind", selection: $kind) {
                     ForEach(CommentKind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
                 Spacer(minLength: 0)
-                Button("Kommentoi") { send() }
+                Button("Comment") { send() }
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!canSend)
             }
@@ -381,7 +381,7 @@ private struct IssueProperties: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PropertyMenu(title: "Tila", help: "Vaihda tila (S)") {
+                PropertyMenu(title: "Status", help: "Change status (S)") {
                     ForEach(IssueStatus.allCases, id: \.self) { status in
                         Button { model.setStatus(status, for: issue) } label: {
                             MenuCheck(title: status.title, isOn: status == issue.status)
@@ -391,7 +391,7 @@ private struct IssueProperties: View {
                     StatusIcon(status: issue.status)
                     Text(issue.status.title)
                 }
-                PropertyMenu(title: "Prioriteetti", help: "Vaihda prioriteetti (P)") {
+                PropertyMenu(title: "Priority", help: "Change priority (P)") {
                     ForEach(Priority.displayOrder, id: \.self) { priority in
                         Button { model.setPriority(priority, for: issue) } label: {
                             MenuCheck(title: priority.title, isOn: priority == issue.priority)
@@ -402,8 +402,8 @@ private struct IssueProperties: View {
                     Text(issue.priority.title)
                         .foregroundStyle(issue.priority == .none ? .secondary : .primary)
                 }
-                PropertyMenu(title: "Projekti", help: "Vaihda projekti") {
-                    Button("Ei projektia") { model.setProject(nil, for: issue) }
+                PropertyMenu(title: "Project", help: "Change project") {
+                    Button("No project") { model.setProject(nil, for: issue) }
                     if !detail.projects.isEmpty { Divider() }
                     ForEach(detail.projects) { project in
                         Button { model.setProject(project.id, for: issue) } label: {
@@ -412,11 +412,11 @@ private struct IssueProperties: View {
                     }
                 } label: {
                     Image(systemName: "cube").foregroundStyle(.secondary)
-                    Text(detail.node.projectName ?? "Ei projektia")
+                    Text(detail.node.projectName ?? "No project")
                         .foregroundStyle(detail.node.projectName == nil ? .secondary : .primary)
                 }
-                PropertyMenu(title: "Cycle", help: "Vaihda cycle") {
-                    Button("Ei cycleä") { model.setCycle(nil, for: issue) }
+                PropertyMenu(title: "Cycle", help: "Change cycle") {
+                    Button("No cycle") { model.setCycle(nil, for: issue) }
                     if !detail.cycles.isEmpty { Divider() }
                     ForEach(detail.cycles) { cycle in
                         Button { model.setCycle(cycle.id, for: issue) } label: {
@@ -425,11 +425,11 @@ private struct IssueProperties: View {
                     }
                 } label: {
                     Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90").foregroundStyle(.secondary)
-                    Text(detail.node.cycleName ?? "Ei cycleä")
+                    Text(detail.node.cycleName ?? "No cycle")
                         .foregroundStyle(detail.node.cycleName == nil ? .secondary : .primary)
                 }
-                PropertyMenu(title: "Labelit", help: "Valitse labelit") {
-                    if detail.labels.isEmpty { Text("Ei labeleita") }
+                PropertyMenu(title: "Labels", help: "Choose labels") {
+                    if detail.labels.isEmpty { Text("No labels") }
                     ForEach(detail.labels) { label in
                         Toggle(label.name, isOn: Binding(
                             get: { issue.labelIds.contains(label.id) },
@@ -442,7 +442,7 @@ private struct IssueProperties: View {
                 } label: {
                     if detail.node.labels.isEmpty {
                         Image(systemName: "tag").foregroundStyle(.secondary)
-                        Text("Ei labeleita").foregroundStyle(.secondary)
+                        Text("No labels").foregroundStyle(.secondary)
                     } else {
                         ForEach(detail.node.labels.prefix(2)) { label in
                             Chip(text: label.name,
@@ -451,12 +451,12 @@ private struct IssueProperties: View {
                         if detail.node.labels.count > 2 { Chip(text: "+\(detail.node.labels.count - 2)") }
                     }
                 }
-                StaticProperty(title: "Alue") {
+                StaticProperty(title: "Area") {
                     AreaIcon(area: detail.area)
                     Text(detail.area.name)
                 }
                 if let due = issue.dueDate {
-                    StaticProperty(title: "Eräpäivä") {
+                    StaticProperty(title: "Due date") {
                         Image(systemName: "calendar").foregroundStyle(.secondary)
                         Text(DisplayDate.short(due) ?? due).monospacedDigit()
                     }
@@ -465,9 +465,9 @@ private struct IssueProperties: View {
                 Divider().padding(.vertical, 12)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if let created = DisplayDate.short(issue.createdAt) { Text("Luotu \(created)") }
-                    if let updated = DisplayDate.short(issue.updatedAt) { Text("Päivitetty \(updated)") }
-                    if let completed = DisplayDate.short(issue.completedAt) { Text("Valmis \(completed)") }
+                    if let created = DisplayDate.short(issue.createdAt) { Text("Created \(created)") }
+                    if let updated = DisplayDate.short(issue.updatedAt) { Text("Updated \(updated)") }
+                    if let completed = DisplayDate.short(issue.completedAt) { Text("Completed \(completed)") }
                 }
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.tertiary)
@@ -480,7 +480,7 @@ private struct IssueProperties: View {
 }
 
 extension Priority {
-    /// Valikkojärjestys: Urgent ensin, "ei prioriteettia" viimeisenä.
+    /// Valikkojärjestys: Urgent ensin, "no priority" viimeisenä.
     static let displayOrder: [Priority] = [.urgent, .high, .medium, .low, .none]
 }
 

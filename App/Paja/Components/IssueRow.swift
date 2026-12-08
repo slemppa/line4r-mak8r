@@ -140,7 +140,7 @@ struct IssueListView: View {
     var groups: [IssueGroup]
     /// Alueet tunnuksen mukaan; annettuna rivit näyttävät aluechipin.
     var areas: [String: Area] = [:]
-    var emptyTitle = "Ei issueita"
+    var emptyTitle = "No issues"
     var emptySystemImage = "checkmark.circle"
 
     @State private var collapsed: Set<String> = []
@@ -296,8 +296,8 @@ struct IssueGroupHeader: View {
         .buttonStyle(.row)
         .padding(.top, 4)
         .padding(.bottom, 2)
-        .accessibilityLabel("\(status.title), \(count) issueta")
-        .accessibilityHint(isCollapsed ? "Avaa ryhmä" : "Sulje ryhmä")
+        .accessibilityLabel("\(status.title), \(count) issues")
+        .accessibilityHint(isCollapsed ? "Expand group" : "Collapse group")
     }
 }
 

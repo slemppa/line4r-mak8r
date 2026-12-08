@@ -75,7 +75,7 @@ struct ProjectDetailView: View {
 
 /// Projektin data ja siitä lasketut arvot (briefin ja päätösten Markdown jäsennetään taustasäikeessä).
 struct LoadedProject: Sendable, Hashable {
-    static let emptySection = "Ei vielä kirjoitettu"
+    static let emptySection = "Not written yet"
 
     var detail: ProjectDetail
     /// Täytetyt vakio-osiot briefin järjestyksessä.
@@ -114,7 +114,7 @@ struct DetailHeader: View {
             }
             .buttonStyle(.borderless)
             .keyboardShortcut("[", modifiers: .command)
-            .help("Takaisin: \(backTitle)")
+            .help("Back to \(backTitle)")
             .padding(.leading, 8)
             PanelHeader(crumbs: crumbs, title: title)
                 .padding(.leading, -8)
@@ -158,17 +158,17 @@ private struct ProjectMainColumn: View {
 
             SectionTitle(title: "Brief", detail: "\(loaded.filled.filter { $0 }.count)/\(loaded.filled.count) osiota")
             if loaded.briefIsEmpty {
-                Text("Briefiä ei ole vielä kirjoitettu.")
+                Text("No brief written yet.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
                 MarkdownView(markdown: detail.project.brief, emptySectionPlaceholder: LoadedProject.emptySection)
             }
 
-            SectionTitle(title: "Issuet", detail: "\(IssueGroupRows.count(detail.issueGroups.flatMap(\.issues)))")
+            SectionTitle(title: "Issues", detail: "\(IssueGroupRows.count(detail.issueGroups.flatMap(\.issues)))")
                 .padding(.top, 30)
             if detail.issueGroups.isEmpty {
-                Text("Projektissa ei ole issueita.")
+                Text("This project has no issues.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.tertiary)
             } else {
@@ -177,7 +177,7 @@ private struct ProjectMainColumn: View {
             }
 
             if !detail.decisions.isEmpty {
-                SectionTitle(title: "Päätökset", detail: "\(detail.decisions.count)")
+                SectionTitle(title: "Decisions", detail: "\(detail.decisions.count)")
                     .padding(.top, 30)
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(detail.decisions) { DecisionRow(comment: $0) }
@@ -185,7 +185,7 @@ private struct ProjectMainColumn: View {
             }
 
             if !detail.docs.isEmpty {
-                SectionTitle(title: "Dokumentit", detail: "\(detail.docs.count)")
+                SectionTitle(title: "Documents", detail: "\(detail.docs.count)")
                     .padding(.top, 30)
                 VStack(spacing: 0) {
                     ForEach(detail.docs) { doc in DocRow(doc: doc) { openDoc(doc) } }
@@ -268,7 +268,7 @@ struct DocRow: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .frame(width: 16)
-                Text(doc.title.isEmpty ? "(nimetön)" : doc.title)
+                Text(doc.title.isEmpty ? "(untitled)" : doc.title)
                     .font(Theme.headerFont)
                     .lineLimit(1)
                 Text(DocRow.firstLine(doc.body))
@@ -310,17 +310,17 @@ private struct ProjectProperties: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PropertyRow(title: "Tila") {
+                PropertyRow(title: "Status") {
                     ProjectStatusIcon(status: project.status)
                     Text(project.status.title)
                 }
-                PropertyRow(title: "Alue") {
+                PropertyRow(title: "Area") {
                     AreaIcon(area: loaded.detail.area)
                     Text(loaded.detail.area.name)
                 }
-                PropertyRow(title: "Eteneminen") {
+                PropertyRow(title: "Progress") {
                     ProgressRing(done: loaded.detail.done, total: loaded.detail.total)
-                    Text(loaded.detail.total == 0 ? "Ei issueita" : "\(loaded.detail.done)/\(loaded.detail.total) valmiina")
+                    Text(loaded.detail.total == 0 ? "No issues" : "\(loaded.detail.done)/\(loaded.detail.total) done")
                         .monospacedDigit()
                 }
                 PropertyRow(title: "Appetite") {
@@ -353,8 +353,8 @@ private struct ProjectProperties: View {
                 Divider().padding(.vertical, 12)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if let created = DisplayDate.short(project.createdAt) { Text("Luotu \(created)") }
-                    if let updated = DisplayDate.short(project.updatedAt) { Text("Päivitetty \(updated)") }
+                    if let created = DisplayDate.short(project.createdAt) { Text("Created \(created)") }
+                    if let updated = DisplayDate.short(project.updatedAt) { Text("Updated \(updated)") }
                 }
                 .font(Theme.smallFont.monospacedDigit())
                 .foregroundStyle(.tertiary)

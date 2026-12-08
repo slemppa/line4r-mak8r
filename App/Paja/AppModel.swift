@@ -131,7 +131,7 @@ final class AppModel {
                 _ = try LegacyImport.run(jsonPath: jsonPath, into: store)
                 return nil
             } catch {
-                return "Vanhan datan tuonti epäonnistui: \(error)"
+                return "Importing old data failed: \(error)"
             }
         }.value
 

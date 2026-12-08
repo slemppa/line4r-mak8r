@@ -22,23 +22,23 @@ struct NewAreaSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Uusi alue", actionTitle: "Luo alue", canSubmit: canCreate, submit: create) {
+        SheetScaffold(title: "New Area", actionTitle: "Create Area", canSubmit: canCreate, submit: create) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Theme.color(hex: color) ?? .secondary)
                     .frame(width: 22)
-                TextField("Alueen nimi", text: $name)
+                TextField("Area name", text: $name)
                     .textFieldStyle(.plain)
                     .font(Mak8rBrand.sans(17, weight: .semibold))
                     .focused($nameFocused)
                     .onSubmit { if canCreate { create() } }
             }
             Form {
-                TextField("Tunnus", text: Binding(get: { key }, set: {
+                TextField("Key", text: Binding(get: { key }, set: {
                     key = NewAreaSheet.sanitize($0); keyEdited = true
-                }), prompt: Text("esim. SISU"))
-                LabeledContent("Ikoni") {
+                }), prompt: Text("e.g. SISU"))
+                LabeledContent("Icon") {
                     HStack(spacing: 4) {
                         ForEach(NewAreaSheet.symbols, id: \.self) { symbol in
                             SwatchButton(isOn: icon == symbol) { icon = symbol } label: {
@@ -48,7 +48,7 @@ struct NewAreaSheet: View {
                         }
                     }
                 }
-                LabeledContent("Väri") {
+                LabeledContent("Color") {
                     HStack(spacing: 4) {
                         ForEach(NewAreaSheet.colors, id: \.self) { hex in
                             SwatchButton(isOn: color == hex) { color = hex } label: {

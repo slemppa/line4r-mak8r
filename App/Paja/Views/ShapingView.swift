@@ -37,7 +37,7 @@ struct ShapingView: View {
     @ViewBuilder private var content: some View {
         if let items {
             if items.isEmpty {
-                EmptyListView(title: "Ei shapattavia projekteja", systemImage: "pencil.and.ruler")
+                EmptyListView(title: "No projects to shape", systemImage: "pencil.and.ruler")
             } else {
                 let areas = model.areasById
                 ScrollView {
@@ -60,7 +60,7 @@ struct ShapingView: View {
                 .scrollContentBackground(.hidden)
             }
         } else if let error {
-            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+            EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
         } else {
             Color.clear
         }
@@ -126,7 +126,7 @@ private struct ShapingRowView: View {
                     Chip(text: appetite, systemImage: "hourglass")
                 }
                 ReadinessMeter(filled: item.filled)
-                Text("\(item.filledCount)/\(item.filled.count) osiota")
+                Text("\(item.filledCount)/\(item.filled.count) sections")
                     .font(Theme.smallFont.monospacedDigit())
                     .foregroundStyle(item.filledCount == item.filled.count ? .primary : .secondary)
                     .frame(width: 64, alignment: .trailing)
@@ -137,7 +137,7 @@ private struct ShapingRowView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.row)
-        .help(item.missing.isEmpty ? "Brief on valmis" : "Puuttuu: " + item.missing.joined(separator: ", "))
+        .help(item.missing.isEmpty ? "Brief is complete" : "Missing: " + item.missing.joined(separator: ", "))
     }
 }
 
@@ -154,6 +154,6 @@ struct ReadinessMeter: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(filled.filter { $0 }.count)/\(filled.count) osiota täytetty")
+        .accessibilityLabel("\(filled.filter { $0 }.count)/\(filled.count) sections filled")
     }
 }

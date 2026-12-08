@@ -41,7 +41,7 @@ public enum Priority: Int, Sendable, Hashable, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .none: "Ei prioriteettia"
+        case .none: "No priority"
         case .urgent: "Urgent"
         case .high: "High"
         case .medium: "Medium"

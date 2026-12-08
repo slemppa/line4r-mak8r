@@ -47,14 +47,14 @@ private struct PajaCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Uusi issue") { model?.sheet = .newIssue(model?.newIssueContext ?? NewIssueContext()) }
+            Button("New Issue") { model?.sheet = .newIssue(model?.newIssueContext ?? NewIssueContext()) }
                 .keyboardShortcut("n", modifiers: .command)
-            Button("Uusi projekti") { model?.sheet = .newProject(areaId: model?.selection.areaId) }
+            Button("New Project") { model?.sheet = .newProject(areaId: model?.selection.areaId) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("Uusi alue") { model?.sheet = .newArea }
+            Button("New Area") { model?.sheet = .newArea }
         }
         CommandGroup(after: .textEditing) {
-            Button("Hae ja siirry…") {
+            Button("Search and Go…") {
                 guard let model, model.sheet == nil else { return }
                 model.picker = nil
                 model.isPaletteOpen.toggle()
@@ -78,7 +78,7 @@ private enum Launch {
         do {
             return .ready(try await AppModel.open())
         } catch {
-            return .failed("Tietokantaa ei voitu avata (\(AppModel.databasePath())): \(error)")
+            return .failed("Couldn’t open the database (\(AppModel.databasePath())): \(error)")
         }
     }
 }
@@ -212,8 +212,8 @@ struct RootView: View {
     static func title(_ entry: RouteEntry, _ model: AppModel) -> String {
         switch entry.route {
         case .issue: model.openIssue?.identifier ?? "Issue"
-        case .project: "Projekti"
-        case .doc(let doc, _): doc.title.isEmpty ? "Dokumentti" : doc.title
+        case .project: "Project"
+        case .doc(let doc, _): doc.title.isEmpty ? "Document" : doc.title
         }
     }
 }
@@ -349,7 +349,7 @@ private struct LaunchErrorView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Paja ei käynnistynyt", systemImage: "externaldrive.badge.exclamationmark")
+            Label("Paja couldn’t start", systemImage: "externaldrive.badge.exclamationmark")
         } description: {
             Text(message).textSelection(.enabled)
         }

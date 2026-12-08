@@ -22,37 +22,37 @@ struct NewIssueSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: context.parentId == nil ? "Uusi issue" : "Uusi alaissue",
-                      actionTitle: "Luo issue", canSubmit: canCreate, submit: create) {
+        SheetScaffold(title: context.parentId == nil ? "New Issue" : "New Sub-issue",
+                      actionTitle: "Create Issue", canSubmit: canCreate, submit: create) {
             if model.areas.isEmpty {
-                Text("Luo ensin alue sivupalkin plus-painikkeella.")
+                Text("First create an area with the plus button in the sidebar.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.secondary)
             } else {
-                TextField("Otsikko", text: $title)
+                TextField("Title", text: $title)
                     .textFieldStyle(.plain)
                     .font(Mak8rBrand.sans(17, weight: .semibold))
                     .focused($titleFocused)
                     .onSubmit { if canCreate { create() } }
-                TextField("Kuvaus (Markdown)", text: $description, axis: .vertical)
+                TextField("Description (Markdown)", text: $description, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(Theme.rowFont)
                     .lineLimit(4...12)
                 HStack(spacing: 8) {
-                    Picker("Alue", selection: $areaId) {
+                    Picker("Area", selection: $areaId) {
                         ForEach(model.areas) { area in
                             Label(area.name, systemImage: Theme.areaSymbol(area.icon)).tag(area.id)
                         }
                     }
                     .disabled(context.parentId != nil)
-                    Picker("Tila", selection: $status) {
+                    Picker("Status", selection: $status) {
                         ForEach(IssueStatus.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    Picker("Prioriteetti", selection: $priority) {
+                    Picker("Priority", selection: $priority) {
                         ForEach(Priority.displayOrder, id: \.self) { Text($0.title).tag($0) }
                     }
-                    Picker("Projekti", selection: $projectId) {
-                        Text("Ei projektia").tag(String?.none)
+                    Picker("Project", selection: $projectId) {
+                        Text("No project").tag(String?.none)
                         ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
                     }
                 }
@@ -123,7 +123,7 @@ struct SheetScaffold<Content: View>: View {
             }
             HStack {
                 Spacer()
-                Button("Peru") { dismiss() }
+                Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(actionTitle, action: submit)
                     .keyboardShortcut(.return, modifiers: .command)

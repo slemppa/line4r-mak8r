@@ -13,10 +13,10 @@ struct CyclesView: View {
     var body: some View {
         Group {
             if let error, sections == nil {
-                EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+                EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
             } else if let sections {
                 if sections.isEmpty {
-                    EmptyListView(title: "Ei nykyistä eikä tulevia cyclejä",
+                    EmptyListView(title: "No current or upcoming cycles",
                                   systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
                 } else {
                     list(sections)
@@ -52,7 +52,7 @@ struct CyclesView: View {
                 ForEach(sections) { section in
                     CycleHeader(section: section)
                     if section.groups.isEmpty {
-                        Text("Ei issueita tässä cyclessä")
+                        Text("No issues in this cycle")
                             .font(Theme.rowFont)
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +84,7 @@ private struct CycleHeader: View {
                 .foregroundStyle(section.isCurrent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
             Text(section.cycle.name)
                 .font(Mak8rBrand.sans(14, weight: .semibold))
-            Text(section.isCurrent ? "Nykyinen" : "Tuleva")
+            Text(section.isCurrent ? "Current" : "Upcoming")
                 .font(Theme.smallFont.weight(.medium))
                 .foregroundStyle(section.isCurrent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
                 .padding(.horizontal, 7)

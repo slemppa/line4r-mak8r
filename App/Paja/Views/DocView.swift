@@ -35,7 +35,7 @@ struct AreaDocsScreen: View {
     @ViewBuilder private var content: some View {
         if let docs {
             if docs.isEmpty {
-                EmptyListView(title: "Ei dokumentteja", systemImage: "doc.text")
+                EmptyListView(title: "No documents", systemImage: "doc.text")
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -47,7 +47,7 @@ struct AreaDocsScreen: View {
                 .scrollContentBackground(.hidden)
             }
         } else if let error {
-            EmptyListView(title: "Lataus epäonnistui: \(error)", systemImage: "exclamationmark.triangle")
+            EmptyListView(title: "Couldn’t load: \(error)", systemImage: "exclamationmark.triangle")
         } else {
             Color.clear
         }
@@ -70,24 +70,24 @@ struct DocView: View {
     var body: some View {
         let doc = doc ?? initial
         VStack(spacing: 0) {
-            DetailHeader(crumbs: crumbs, title: doc.title.isEmpty ? "(nimetön)" : doc.title,
+            DetailHeader(crumbs: crumbs, title: doc.title.isEmpty ? "(untitled)" : doc.title,
                          backTitle: backTitle, onBack: onBack)
             TitlebarClearance()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(doc.title.isEmpty ? "(nimetön)" : doc.title)
+                    Text(doc.title.isEmpty ? "(untitled)" : doc.title)
                         .font(Mak8rBrand.sans(24, weight: .semibold))
                         .tracking(-0.4)
                         .textSelection(.enabled)
                         .padding(.bottom, 6)
                     if let updated = DisplayDate.short(doc.updatedAt) {
-                        Text("Päivitetty \(updated)")
+                        Text("Updated \(updated)")
                             .font(Theme.smallFont.monospacedDigit())
                             .foregroundStyle(.tertiary)
                             .padding(.bottom, 22)
                     }
                     if doc.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("Tyhjä dokumentti.").font(Theme.rowFont).foregroundStyle(.tertiary)
+                        Text("Empty document.").font(Theme.rowFont).foregroundStyle(.tertiary)
                     } else {
                         MarkdownView(markdown: doc.body)
                     }

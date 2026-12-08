@@ -34,14 +34,14 @@ struct SidebarView: View {
                     }
                 }
                 if model.areas.isEmpty {
-                    Text("Ei alueita vielä")
+                    Text("No areas yet")
                         .font(Theme.rowFont)
                         .foregroundStyle(.tertiary)
                         .selectionDisabled()
                 }
             } header: {
                 HStack {
-                    Text("Alueet")
+                    Text("Areas")
                     Spacer()
                     Button {
                         model.isCreatingArea = true
@@ -52,7 +52,7 @@ struct SidebarView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .help("Uusi alue")
+                    .help("New Area")
                 }
             }
         }

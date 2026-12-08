@@ -21,30 +21,30 @@ struct NewProjectSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: "Uusi projekti", actionTitle: "Luo projekti", canSubmit: canCreate, submit: create) {
+        SheetScaffold(title: "New Project", actionTitle: "Create Project", canSubmit: canCreate, submit: create) {
             if model.areas.isEmpty {
-                Text("Luo ensin alue sivupalkin plus-painikkeella.")
+                Text("First create an area with the plus button in the sidebar.")
                     .font(Theme.rowFont)
                     .foregroundStyle(.secondary)
             } else {
-                TextField("Projektin nimi", text: $name)
+                TextField("Project name", text: $name)
                     .textFieldStyle(.plain)
                     .font(Mak8rBrand.sans(17, weight: .semibold))
                     .focused($nameFocused)
                     .onSubmit { if canCreate { create() } }
                 Form {
-                    Picker("Alue", selection: $selectedArea) {
+                    Picker("Area", selection: $selectedArea) {
                         ForEach(model.areas) { area in
                             Label(area.name, systemImage: Theme.areaSymbol(area.icon)).tag(area.id)
                         }
                     }
-                    Picker("Tila", selection: $status) {
+                    Picker("Status", selection: $status) {
                         ForEach(ProjectStatus.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    TextField("Appetite", text: $appetite, prompt: Text("esim. 2 viikkoa"))
+                    TextField("Appetite", text: $appetite, prompt: Text("e.g. 2 weeks"))
                     Toggle("Target", isOn: $hasTarget)
                     if hasTarget {
-                        DatePicker("Päivä", selection: $target, displayedComponents: .date)
+                        DatePicker("Date", selection: $target, displayedComponents: .date)
                     }
                 }
                 .formStyle(.columns)

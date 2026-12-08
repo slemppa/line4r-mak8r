@@ -28,7 +28,7 @@ struct CommandPalette: View {
     @State private var hits: [SearchHit] = []
 
     var body: some View {
-        PalettePanel(query: $query, prompt: "Hae issueita ja projekteja tai kirjoita komento…",
+        PalettePanel(query: $query, prompt: "Search issues and projects, or type a command…",
                      items: items) { model.isPaletteOpen = false }
             .task(id: query) {
                 let text = query
@@ -56,13 +56,13 @@ struct CommandPalette: View {
 
     private var commandItems: [PaletteItem] {
         var items: [PaletteItem] = [
-            PaletteItem(id: "new-issue", title: "Uusi issue", icon: .symbol("square.and.pencil"), hint: "C") {
+            PaletteItem(id: "new-issue", title: "New Issue", icon: .symbol("square.and.pencil"), hint: "C") {
                 model.sheet = .newIssue(model.newIssueContext)
             },
-            PaletteItem(id: "new-project", title: "Uusi projekti", icon: .symbol("cube"), hint: "⇧⌘N") {
+            PaletteItem(id: "new-project", title: "New Project", icon: .symbol("cube"), hint: "⇧⌘N") {
                 model.sheet = .newProject(areaId: model.selection.areaId)
             },
-            PaletteItem(id: "new-area", title: "Uusi alue", icon: .symbol("square.grid.2x2")) {
+            PaletteItem(id: "new-area", title: "New Area", icon: .symbol("square.grid.2x2")) {
                 model.sheet = .newArea
             },
         ]
@@ -162,7 +162,7 @@ struct PalettePanel: View {
             .frame(height: 48)
             Divider()
             if items.isEmpty {
-                Text(query.isEmpty ? "" : "Ei tuloksia")
+                Text(query.isEmpty ? "" : "No results")
                     .font(Theme.rowFont)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44)

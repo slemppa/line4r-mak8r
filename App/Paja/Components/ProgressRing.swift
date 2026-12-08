@@ -22,7 +22,7 @@ struct ProgressRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel("\(done)/\(total) valmiina")
+        .accessibilityLabel("\(done)/\(total) done")
     }
 }
 
