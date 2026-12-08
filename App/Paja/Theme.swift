@@ -45,22 +45,37 @@ enum Theme {
     /// Ryhmäotsikon ja hover-rivin tausta.
     static let groupBackground = Mak8rBrand.alt
 
+    // MARK: Datavärit
+
+    // Tilojen värit ovat dataa, eivät kromia: ne erottavat tilat toisistaan ikoneissa ja renkaissa,
+    // eivätkä käytä korostusväriä, joka on varattu linkeille, valinnoille ja fokukselle (BRAND.md §3).
+    // Sama tila on aina samaa väriä issueissa ja projekteissa.
+
+    /// Työn alla (keltainen).
+    static let dataInProgress = Color(red: 0xF2 / 255, green: 0xC9 / 255, blue: 0x4C / 255)
+    /// Katselmoitavana / projekti valmis (vihreä).
+    static let dataReview = Color(red: 0x4C / 255, green: 0xB7 / 255, blue: 0x82 / 255)
+    /// Shaping (violetti).
+    static let dataShaping = Color(red: 0x8B / 255, green: 0x5C / 255, blue: 0xF6 / 255)
+    /// Issue valmis ja projekti shapattu, eli "valmis seuraavaan vaiheeseen" (indigo).
+    static let dataDone = Color(red: 0x5E / 255, green: 0x6A / 255, blue: 0xD2 / 255)
+
     static func color(_ status: IssueStatus) -> Color {
         switch status {
         case .backlog, .todo, .canceled: Color(nsColor: .tertiaryLabelColor)
-        case .inProgress: Color(red: 0xF2 / 255, green: 0xC9 / 255, blue: 0x4C / 255)
-        case .inReview: Color(red: 0x4C / 255, green: 0xB7 / 255, blue: 0x82 / 255)
-        case .done: accent
+        case .inProgress: dataInProgress
+        case .inReview: dataReview
+        case .done: dataDone
         }
     }
 
     static func color(_ status: ProjectStatus) -> Color {
         switch status {
         case .backlog, .canceled: Color(nsColor: .tertiaryLabelColor)
-        case .shaping: Color(red: 0x8B / 255, green: 0x5C / 255, blue: 0xF6 / 255)
-        case .shaped: accent
-        case .inProgress: Color(red: 0xF2 / 255, green: 0xC9 / 255, blue: 0x4C / 255)
-        case .done: Color(red: 0x4C / 255, green: 0xB7 / 255, blue: 0x82 / 255)
+        case .shaping: dataShaping
+        case .shaped: dataDone
+        case .inProgress: dataInProgress
+        case .done: dataReview
         }
     }
 
