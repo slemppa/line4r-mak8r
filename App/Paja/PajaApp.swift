@@ -33,6 +33,10 @@ struct PajaApp: App {
         .windowToolbarStyle(.unified(showsTitle: false))
         .defaultSize(width: 1180, height: 760)
         .commands { PajaCommands(model: launch.model) }
+
+        Settings {
+            SettingsView()
+        }
     }
 }
 
