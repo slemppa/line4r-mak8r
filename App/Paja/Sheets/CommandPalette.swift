@@ -71,16 +71,16 @@ struct CommandPalette: View {
             ("Shaping", "pencil.and.ruler", .shaping), ("Cycles", "arrow.trianglehead.2.clockwise.rotate.90", .cycles),
         ]
         for (title, symbol, item) in places {
-            items.append(PaletteItem(id: "go-\(title)", title: "Siirry: \(title)", icon: .symbol(symbol)) {
+            items.append(PaletteItem(id: "go-\(title)", title: "Go to \(title)", icon: .symbol(symbol)) {
                 model.selection = item
             })
         }
         for area in model.areas {
-            items.append(PaletteItem(id: "go-area-projects-\(area.id)", title: "Siirry: \(area.name) – Projects",
+            items.append(PaletteItem(id: "go-area-projects-\(area.id)", title: "Go to \(area.name) – Projects",
                                      icon: .symbol(Theme.areaSymbol(area.icon))) {
                 model.selection = .areaProjects(area.id)
             })
-            items.append(PaletteItem(id: "go-area-\(area.id)", title: "Siirry: \(area.name) – Issues",
+            items.append(PaletteItem(id: "go-area-\(area.id)", title: "Go to \(area.name) – Issues",
                                      icon: .symbol(Theme.areaSymbol(area.icon))) {
                 model.selection = .areaIssues(area.id)
             })
@@ -102,8 +102,8 @@ struct QuickPickerView: View {
 
     private var prompt: String {
         switch picker {
-        case .status(let issue): "Vaihda tila: \(issue.identifier)"
-        case .priority(let issue): "Vaihda prioriteetti: \(issue.identifier)"
+        case .status(let issue): "Change status: \(issue.identifier)"
+        case .priority(let issue): "Change priority: \(issue.identifier)"
         }
     }
 

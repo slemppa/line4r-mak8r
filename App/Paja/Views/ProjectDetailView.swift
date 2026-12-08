@@ -156,7 +156,7 @@ private struct ProjectMainColumn: View {
                 .textSelection(.enabled)
                 .padding(.bottom, 22)
 
-            SectionTitle(title: "Brief", detail: "\(loaded.filled.filter { $0 }.count)/\(loaded.filled.count) osiota")
+            SectionTitle(title: "Brief", detail: "\(loaded.filled.filter { $0 }.count)/\(loaded.filled.count) sections")
             if loaded.briefIsEmpty {
                 Text("No brief written yet.")
                     .font(Theme.rowFont)

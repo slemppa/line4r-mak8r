@@ -129,7 +129,9 @@ private struct ShapingRowView: View {
                 Text("\(item.filledCount)/\(item.filled.count) sections")
                     .font(Theme.smallFont.monospacedDigit())
                     .foregroundStyle(item.filledCount == item.filled.count ? .primary : .secondary)
-                    .frame(width: 64, alignment: .trailing)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minWidth: 80, alignment: .trailing)
             }
             .padding(.horizontal, 12)
             .frame(height: Theme.projectRowHeight)
