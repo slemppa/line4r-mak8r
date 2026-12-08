@@ -11,6 +11,8 @@ struct Chip: View {
     /// Saako teksti katketa, kun tilaa on vähemmän (taulukon solu). Oletuksena chip on aina koko levyinen.
     var truncates = false
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         HStack(spacing: 5) {
             if let dot {
@@ -29,7 +31,8 @@ struct Chip: View {
         .padding(.horizontal, 8)
         .frame(height: 20)
         .background(Theme.chipBackground, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.chipBorder, lineWidth: 0.5))
+        .overlay(Capsule().strokeBorder(contrast == .increased ? Mak8rBrand.lineStrong : Theme.chipBorder,
+                                        lineWidth: contrast == .increased ? 1 : 0.5))
         .fixedSize(horizontal: !truncates, vertical: true)
         .help(truncates ? text : "")
     }

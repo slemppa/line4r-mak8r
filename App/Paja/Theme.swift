@@ -124,6 +124,7 @@ enum Theme {
 /// Pyöristetty paneeli ikkunan taustaa vasten (säde 10, ohut reunus, pehmeä varjo).
 struct ContentPanel<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.panelRadius, style: .continuous)
@@ -131,7 +132,8 @@ struct ContentPanel<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.panelBackground, in: shape)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+            .overlay(shape.strokeBorder(contrast == .increased ? Mak8rBrand.lineStrong : Theme.panelBorder,
+                                       lineWidth: contrast == .increased ? 1 : 0.5))
             .shadow(color: .black.opacity(0.05), radius: 1, y: 1)
             .padding(.vertical, Theme.panelInset)
             .padding(.trailing, Theme.panelInset)
