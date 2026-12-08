@@ -123,7 +123,7 @@ private struct BlockView: View {
                     .padding(.vertical, 10)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.groupBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(Theme.groupBackground, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
 
         case .rule:
             Divider().padding(.vertical, 4)

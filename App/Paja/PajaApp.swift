@@ -303,7 +303,7 @@ struct DetailView: View {
         case .inbox: "tray"
         case .myIssues: "scope"
         case .projects, .areaProjects: "cube"
-        case .shaping: "sparkles"
+        case .shaping: "pencil.and.ruler"
         case .cycles: "arrow.trianglehead.2.clockwise.rotate.90"
         case .areaIssues: "circle.dashed"
         case .areaDocs: "doc.text"

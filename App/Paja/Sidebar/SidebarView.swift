@@ -16,7 +16,7 @@ struct SidebarView: View {
 
             Section("Workspace") {
                 row("Projects", "cube", .projects, active)
-                row("Shaping", "sparkles", .shaping, active, count: model.shapingCount)
+                row("Shaping", "pencil.and.ruler", .shaping, active, count: model.shapingCount)
                 row("Cycles", "arrow.trianglehead.2.clockwise.rotate.90", .cycles, active,
                     detail: model.currentCycle?.name)
             }

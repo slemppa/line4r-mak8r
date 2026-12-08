@@ -283,7 +283,7 @@ struct IssueGroupHeader: View {
             }
             .padding(.horizontal, 12)
             .frame(height: Theme.groupHeaderHeight)
-            .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -37,7 +37,7 @@ struct ShapingView: View {
     @ViewBuilder private var content: some View {
         if let items {
             if items.isEmpty {
-                EmptyListView(title: "Ei shapattavia projekteja", systemImage: "sparkles")
+                EmptyListView(title: "Ei shapattavia projekteja", systemImage: "pencil.and.ruler")
             } else {
                 let areas = model.areasById
                 ScrollView {
@@ -100,7 +100,7 @@ private struct ShapingGroupHeader: View {
         }
         .padding(.horizontal, 12)
         .frame(height: Theme.groupHeaderHeight)
-        .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .background(Theme.groupHeaderBackground, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
         .padding(.top, 4)
         .padding(.bottom, 2)
     }

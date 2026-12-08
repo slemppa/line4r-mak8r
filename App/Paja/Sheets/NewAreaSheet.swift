@@ -106,8 +106,8 @@ private struct SwatchButton<Label: View>: View {
             label
                 .frame(width: 24, height: 24)
                 .background(isOn ? Theme.selectedPillBackground : .clear,
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous)
                     .strokeBorder(isOn ? Theme.accent : .clear, lineWidth: 1))
                 .contentShape(Rectangle())
         }

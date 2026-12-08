@@ -181,7 +181,7 @@ private struct DescriptionSection: View {
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .frame(minHeight: 180)
-                    .background(Theme.groupBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Theme.groupBackground, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous))
                     .focused($focused)
                     .onAppear { focused = true }
             } else if issue.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -293,10 +293,10 @@ struct CommentView: View {
         .background {
             switch comment.kind {
             case .note:
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous)
                     .strokeBorder(Theme.panelBorder, lineWidth: 0.5)
             case .progress:
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous)
                     .fill(Theme.groupBackground)
             case .decision:
                 EmptyView()
@@ -337,7 +337,7 @@ private struct CommentComposer: View {
                 .font(Theme.rowFont)
                 .lineLimit(2...10)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .background(RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous)
                     .strokeBorder(Theme.panelBorder, lineWidth: 0.5))
                 .accessibilityLabel("Kommentti")
             HStack(spacing: 8) {

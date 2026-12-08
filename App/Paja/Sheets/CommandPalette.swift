@@ -68,7 +68,7 @@ struct CommandPalette: View {
         ]
         let places: [(String, String, SidebarItem)] = [
             ("Inbox", "tray", .inbox), ("My issues", "scope", .myIssues), ("Projects", "cube", .projects),
-            ("Shaping", "sparkles", .shaping), ("Cycles", "arrow.trianglehead.2.clockwise.rotate.90", .cycles),
+            ("Shaping", "pencil.and.ruler", .shaping), ("Cycles", "arrow.trianglehead.2.clockwise.rotate.90", .cycles),
         ]
         for (title, symbol, item) in places {
             items.append(PaletteItem(id: "go-\(title)", title: "Siirry: \(title)", icon: .symbol(symbol)) {
@@ -189,9 +189,9 @@ struct PalettePanel: View {
             }
         }
         .frame(width: 580)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Mak8rBrand.Radius.lg, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.18), radius: 25, y: 18) // shadow.pop
         .onAppear {
             fieldFocused = true
             highlighted = items.firstIndex(where: \.isCurrent) ?? 0
@@ -244,7 +244,7 @@ private struct PaletteRow: View {
         .padding(.horizontal, 10)
         .frame(height: 34)
         .background(isHighlighted ? Theme.selectedPillBackground : .clear,
-                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.sm, style: .continuous))
         .contentShape(Rectangle())
     }
 
