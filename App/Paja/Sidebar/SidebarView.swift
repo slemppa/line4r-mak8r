@@ -168,8 +168,8 @@ private struct SidebarRow: View {
 
 extension Theme {
     /// Sivupalkin aktiivinen rivi (näkyy lasimateriaalin päällä kummassakin tilassa).
-    static let sidebarSelection = adaptive(light: 0xE3E3E8, dark: 0x3A3A40)
-    static let sidebarHover = adaptive(light: 0xECECEF, dark: 0x2E2E33)
+    static let sidebarSelection = Theme.accentTint
+    static let sidebarHover = Mak8rBrand.line
 }
 
 /// Alueen rivi: SF Symbol -ikoni (alueen värillä, jos asetettu) ja nimi.

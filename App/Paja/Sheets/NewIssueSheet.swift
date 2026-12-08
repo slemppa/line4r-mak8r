@@ -31,7 +31,7 @@ struct NewIssueSheet: View {
             } else {
                 TextField("Otsikko", text: $title)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Mak8rBrand.sans(17, weight: .semibold))
                     .focused($titleFocused)
                     .onSubmit { if canCreate { create() } }
                 TextField("Kuvaus (Markdown)", text: $description, axis: .vertical)
@@ -127,7 +127,7 @@ struct SheetScaffold<Content: View>: View {
                     .keyboardShortcut(.cancelAction)
                 Button(actionTitle, action: submit)
                     .keyboardShortcut(.return, modifiers: .command)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .disabled(!canSubmit)
             }
             .controlSize(.regular)

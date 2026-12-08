@@ -323,7 +323,7 @@ struct TabPills<Tab: Hashable>: View {
                 let isOn = tab == selection
                 Button { selection = tab } label: {
                     Text(title)
-                        .font(.system(size: 12.5, weight: isOn ? .medium : .regular))
+                        .font(Mak8rBrand.sans(12.5, weight: isOn ? .medium : .regular))
                         .foregroundStyle(isOn ? .primary : .secondary)
                         .padding(.horizontal, 10)
                         .frame(height: 22)

@@ -76,7 +76,7 @@ struct DocView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(doc.title.isEmpty ? "(nimetön)" : doc.title)
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(Mak8rBrand.sans(24, weight: .semibold))
                         .tracking(-0.4)
                         .textSelection(.enabled)
                         .padding(.bottom, 6)

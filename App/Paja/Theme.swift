@@ -2,19 +2,19 @@ import AppKit
 import PajaCore
 import SwiftUI
 
-/// Värit, fontit ja mitat. Vaalea ja tumma tila tulevat järjestelmän semanttisista väreistä;
-/// omat värit ovat vain tunnistevärejä (aksentti, tilat), jotka toimivat kummassakin.
+/// Värit, fontit ja mitat. Kromi (taustat, reunat, korostus, fontit) tulee Mak8r-brändin tokeneista
+/// (`Mak8rBrand`, korostusväri `.paja`), joissa on vaalea ja tumma sävy. Tilojen värit ovat datavärejä.
 enum Theme {
     // MARK: Typografia
 
     /// Listarivien fontti.
-    static let rowFont = Font.system(size: 13)
+    static let rowFont = Mak8rBrand.sans(13)
     /// Toissijainen pieni teksti (tunnisteet, päivämäärät, lukumäärät).
-    static let smallFont = Font.system(size: 11.5)
+    static let smallFont = Mak8rBrand.sans(11.5)
     /// Otsikkopalkin, ryhmäotsikoiden ja rivien nimien fontti (13 pt medium).
-    static let headerFont = Font.system(size: 13, weight: .medium)
+    static let headerFont = Mak8rBrand.sans(13, weight: .medium)
     /// Osion otsikko (13 pt semibold).
-    static let sectionFont = Font.system(size: 13, weight: .semibold)
+    static let sectionFont = Mak8rBrand.sans(13, weight: .semibold)
 
     // MARK: Mitat
 
@@ -32,16 +32,18 @@ enum Theme {
 
     // MARK: Värit
 
-    /// Linearin indigo.
-    static let accent = Color(red: 0x5E / 255, green: 0x6A / 255, blue: 0xD2 / 255)
-    /// Ikkunan tausta paneelin ympärillä (malli: #f3f3f4; tummassa hieman paneelia tummempi).
-    static let windowBackground = adaptive(light: 0xF3F3F4, dark: 0x161618)
-    /// Sisältöpaneelin tausta (malli: #fcfcfc; tummassa taustaa vaaleampi, jotta paneeli erottuu).
-    static let panelBackground = adaptive(light: 0xFCFCFC, dark: 0x202023)
+    /// Pajan korostusväri (ahjo): linkit, aktiivinen tila, valinnat ja fokus.
+    static let accent = Mak8rBrand.accent(.paja)
+    /// Valitun rivin tausta.
+    static let accentTint = Mak8rBrand.accentTint(.paja)
+    /// Ikkunan tausta paneelin ympärillä.
+    static let windowBackground = Mak8rBrand.alt
+    /// Sisältöpaneelin tausta.
+    static let panelBackground = Mak8rBrand.surface
     /// Paneelin ohut reunus.
-    static let panelBorder = Color(nsColor: .separatorColor)
+    static let panelBorder = Mak8rBrand.line
     /// Ryhmäotsikon ja hover-rivin tausta.
-    static let groupBackground = Color(nsColor: .quaternarySystemFill)
+    static let groupBackground = Mak8rBrand.alt
 
     static func color(_ status: IssueStatus) -> Color {
         switch status {
@@ -158,7 +160,7 @@ extension PanelHeader where Trailing == EmptyView {
 struct HoverRow: ViewModifier {
     var isSelected = false
     var hover: Color = Theme.hoverBackground
-    var selection: Color = Theme.accent.opacity(0.12)
+    var selection: Color = Theme.accentTint
     var cornerRadius: CGFloat = 6
 
     @State private var isHovered = false
@@ -184,7 +186,31 @@ struct HoverRow: ViewModifier {
 extension View {
     /// Rivin hover-korostus (ks. `HoverRow`).
     func hoverRow(isSelected: Bool = false, hover: Color = Theme.hoverBackground,
-                  selection: Color = Theme.accent.opacity(0.12), cornerRadius: CGFloat = 6) -> some View {
+                  selection: Color = Theme.accentTint, cornerRadius: CGFloat = 6) -> some View {
         modifier(HoverRow(isSelected: isSelected, hover: hover, selection: selection, cornerRadius: cornerRadius))
     }
+}
+
+// MARK: - Painikkeet
+
+/// Ensisijainen painike: muste (ink) taustana ja onInk tekstinä, 500-paino, pyöristys md.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Mak8rBrand.sans(13, weight: .medium))
+            .foregroundStyle(Mak8rBrand.onInk)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(Mak8rBrand.ink.opacity(configuration.isPressed ? 0.82 : 1),
+                        in: RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(RoundedRectangle(cornerRadius: Mak8rBrand.Radius.md, style: .continuous))
+    }
+}
+
+extension ButtonStyle where Self == PrimaryButtonStyle {
+    /// Ensisijainen painike (ks. `PrimaryButtonStyle`).
+    static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
 }

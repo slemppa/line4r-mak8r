@@ -30,7 +30,7 @@ struct NewAreaSheet: View {
                     .frame(width: 22)
                 TextField("Alueen nimi", text: $name)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Mak8rBrand.sans(17, weight: .semibold))
                     .focused($nameFocused)
                     .onSubmit { if canCreate { create() } }
             }

@@ -87,7 +87,7 @@ private struct BlockView: View {
         switch block {
         case .heading(let level, _):
             Text(text)
-                .font(.system(size: level == 1 ? 20 : level == 2 ? 15 : 13, weight: .semibold))
+                .font(Mak8rBrand.sans(level == 1 ? 20 : level == 2 ? 15 : 13, weight: .semibold))
                 .tracking(level == 1 ? -0.3 : level == 2 ? -0.1 : 0)
                 .lineSpacing(2)
 
@@ -116,7 +116,7 @@ private struct BlockView: View {
         case .code(_, let code):
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(code)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(Mak8rBrand.mono(12))
                     .lineSpacing(2)
                     .fixedSize()
                     .padding(.horizontal, 12)
@@ -132,7 +132,7 @@ private struct BlockView: View {
 
     private func paragraph(_ text: AttributedString) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(Mak8rBrand.sans(13))
             .lineSpacing(3.5)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -140,9 +140,9 @@ private struct BlockView: View {
     @ViewBuilder private func markerView(_ marker: MarkdownBlock.Marker) -> some View {
         switch marker {
         case .bullet:
-            Text("•").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+            Text("•").font(Mak8rBrand.sans(13, weight: .bold)).foregroundStyle(.secondary)
         case .number(let n):
-            Text("\(n).").font(.system(size: 13).monospacedDigit()).foregroundStyle(.secondary)
+            Text("\(n).").font(Mak8rBrand.sans(13).monospacedDigit()).foregroundStyle(.secondary)
         case .task(let done):
             Image(systemName: done ? "checkmark.square.fill" : "square")
                 .font(.system(size: 12.5))

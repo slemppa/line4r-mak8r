@@ -112,15 +112,20 @@ struct RootView: View {
             .focused($panelFocused)
         }
         .tint(Theme.accent)
+        .font(Theme.rowFont)
         .frame(minWidth: 760, minHeight: 480)
         .overlay { overlay }
         .onKeyPress(phases: .down, action: handleKey)
         .sheet(item: $model.sheet) { sheet in
-            switch sheet {
-            case .newIssue(let context): NewIssueSheet(context: context)
-            case .newProject(let areaId): NewProjectSheet(areaId: areaId)
-            case .newArea: NewAreaSheet()
+            Group {
+                switch sheet {
+                case .newIssue(let context): NewIssueSheet(context: context)
+                case .newProject(let areaId): NewProjectSheet(areaId: areaId)
+                case .newArea: NewAreaSheet()
+                }
             }
+            .tint(Theme.accent)
+            .font(Theme.rowFont)
         }
         .onAppear { panelFocused = true }
         // Sivupalkin napsautus vie fokuksen listalle; palautetaan se paneeliin, jotta pikanäppäimet toimivat.
@@ -331,7 +336,7 @@ private struct ErrorBanner: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.horizontalPadding)
             .padding(.vertical, 8)
-            .background(Color.orange.opacity(0.08))
+            .background(Mak8rBrand.warning.opacity(0.08))
     }
 }
 

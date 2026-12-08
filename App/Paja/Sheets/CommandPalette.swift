@@ -145,7 +145,7 @@ struct PalettePanel: View {
                     .foregroundStyle(.secondary)
                 TextField(prompt, text: $query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15))
+                    .font(Mak8rBrand.sans(15))
                     .focused($fieldFocused)
                     .onSubmit { choose(highlighted) }
                     .onKeyPress(.downArrow) { move(1); return .handled }

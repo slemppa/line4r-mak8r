@@ -83,13 +83,13 @@ private struct CycleHeader: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(section.isCurrent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
             Text(section.cycle.name)
-                .font(.system(size: 14, weight: .semibold))
+                .font(Mak8rBrand.sans(14, weight: .semibold))
             Text(section.isCurrent ? "Nykyinen" : "Tuleva")
                 .font(Theme.smallFont.weight(.medium))
                 .foregroundStyle(section.isCurrent ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
                 .padding(.horizontal, 7)
                 .frame(height: 18)
-                .background(section.isCurrent ? Theme.accent.opacity(0.12) : Theme.selectedPillBackground,
+                .background(section.isCurrent ? Theme.accentTint : Theme.selectedPillBackground,
                             in: Capsule())
             Text(section.dateRange)
                 .font(Theme.smallFont.monospacedDigit())

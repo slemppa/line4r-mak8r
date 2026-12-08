@@ -151,7 +151,7 @@ private struct ProjectMainColumn: View {
             }
             .padding(.bottom, 8)
             Text(detail.project.name)
-                .font(.system(size: 24, weight: .semibold))
+                .font(Mak8rBrand.sans(24, weight: .semibold))
                 .tracking(-0.4)
                 .textSelection(.enabled)
                 .padding(.bottom, 22)

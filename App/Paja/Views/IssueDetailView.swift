@@ -130,7 +130,7 @@ private struct TitleField: View {
     var body: some View {
         TextField("Otsikko", text: $text, axis: .vertical)
             .textFieldStyle(.plain)
-            .font(.system(size: 22, weight: .semibold))
+            .font(Mak8rBrand.sans(22, weight: .semibold))
             .tracking(-0.3)
             .focused($focused)
             .onSubmit(commit)
@@ -163,7 +163,7 @@ private struct DescriptionSection: View {
                         .keyboardShortcut(.cancelAction)
                     Button("Tallenna") { save() }
                         .keyboardShortcut(.return, modifiers: .command)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
                 } else {
                     Button {
                         draft = issue.description
@@ -177,7 +177,7 @@ private struct DescriptionSection: View {
             }
             if isEditing {
                 TextEditor(text: $draft)
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(Mak8rBrand.mono(13))
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .frame(minHeight: 180)
@@ -311,11 +311,11 @@ private struct KindTag: View {
     var body: some View {
         Label(kind.title, systemImage: kind == .decision ? "checkmark.seal" : "chart.line.uptrend.xyaxis")
             .labelStyle(.titleAndIcon)
-            .font(.system(size: 10.5, weight: .medium))
+            .font(Mak8rBrand.sans(10.5, weight: .medium))
             .foregroundStyle(kind == .decision ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 6)
             .frame(height: 18)
-            .background(kind == .decision ? Theme.accent.opacity(0.1) : Theme.chipBackground, in: Capsule())
+            .background(kind == .decision ? Theme.accentTint : Theme.chipBackground, in: Capsule())
     }
 }
 
