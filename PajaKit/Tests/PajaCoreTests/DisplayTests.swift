@@ -29,8 +29,8 @@ import Testing
 
     @Test func shortFormatOmitsCurrentYear() {
         let today = date("2026-11-09T12:00:00Z")
-        #expect(DisplayDate.short("2026-11-29", today: today, calendar: helsinki) == "29.11.")
-        #expect(DisplayDate.short("2027-01-05", today: today, calendar: helsinki) == "5.1.2027")
+        #expect(DisplayDate.short("2026-11-29", today: today, calendar: helsinki) == "Nov 29")
+        #expect(DisplayDate.short("2027-01-05", today: today, calendar: helsinki) == "Jan 5, 2027")
         #expect(DisplayDate.short(nil, today: today, calendar: helsinki) == nil)
         #expect(DisplayDate.short("", today: today, calendar: helsinki) == nil)
         #expect(DisplayDate.short("2026-xx-01", today: today, calendar: helsinki) == nil)
@@ -38,8 +38,8 @@ import Testing
 
     @Test func shortFormatConvertsTimestampToLocalDay() {
         let today = date("2026-11-09T12:00:00Z")
-        #expect(DisplayDate.short("2026-11-09T23:30:00.000Z", today: today, calendar: helsinki) == "10.11.")
-        #expect(DisplayDate.short("2025-12-31T23:30:00Z", today: today, calendar: helsinki) == "1.1.")
+        #expect(DisplayDate.short("2026-11-09T23:30:00.000Z", today: today, calendar: helsinki) == "Nov 10")
+        #expect(DisplayDate.short("2025-12-31T23:30:00Z", today: today, calendar: helsinki) == "Jan 1")
     }
 
     // MARK: - Markdown
