@@ -6,7 +6,7 @@ import SwiftUI
 /// PNG-kuvaksi kahden sekunnin kuluttua ja sulkeutuu. Ei vaadi näytön tallennuslupaa, joten
 /// ulkoasun voi tarkistaa skriptistä. `PAJA_APPEARANCE=dark|light` pakottaa teeman ja
 /// `PAJA_SELECTION` (esim. `cycles`, `area-issues:SISU`) valitsee näkymän, `PAJA_OPEN_ISSUE` avaa issuen
-/// ja `PAJA_PALETTE` ⌘K-paletin. `PAJA_OPEN_PROJECT=<nimi>` avaa projektin ja `PAJA_OPEN_DOC=<otsikko>`
+/// ja `PAJA_PALETTE` ⌘K-paletin. Sivupalkki, sisältö ja Asetukset kuvataan lisäksi omiin tiedostoihinsa. `PAJA_OPEN_PROJECT=<nimi>` avaa projektin ja `PAJA_OPEN_DOC=<otsikko>`
 /// sen dokumentin kerran ennen kuvaa (ei jokaisella latauksella, jotta Takaisin toimii). `PAJA_KEYS` lähettää näppäinpainalluksia ennen kuvaa (ks. `type`).
 @MainActor
 enum DebugSnapshot {
@@ -62,6 +62,15 @@ enum DebugSnapshot {
             detailWindow.orderFrontRegardless()
             try? await Task.sleep(for: .milliseconds(800))
             write(detail, to: path.replacingOccurrences(of: ".png", with: "-detail.png"))
+            // Asetukset-ikkunan Tietoja-välilehti (`-settings.png`).
+            let settings = NSHostingView(rootView: SettingsView())
+            let settingsWindow = NSWindow(contentRect: NSRect(x: -8000, y: 0, width: 420, height: 200),
+                                          styleMask: [.borderless], backing: .buffered, defer: false)
+            settingsWindow.contentView = settings
+            settingsWindow.setContentSize(settings.fittingSize)
+            settingsWindow.orderFrontRegardless()
+            try? await Task.sleep(for: .milliseconds(500))
+            write(settings, to: path.replacingOccurrences(of: ".png", with: "-settings.png"))
             // Auki oleva sheet estäisi lopetuksen.
             model.sheet = nil
             try? await Task.sleep(for: .milliseconds(300))
