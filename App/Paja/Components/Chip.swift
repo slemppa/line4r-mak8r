@@ -8,6 +8,8 @@ struct Chip: View {
     var dot: Color?
     /// Ikonin väri; oletuksena toissijainen.
     var tint: Color?
+    /// Saako teksti katketa, kun tilaa on vähemmän (taulukon solu). Oletuksena chip on aina koko levyinen.
+    var truncates = false
 
     var body: some View {
         HStack(spacing: 5) {
@@ -20,6 +22,7 @@ struct Chip: View {
             }
             Text(text)
                 .lineLimit(1)
+                .truncationMode(.tail)
         }
         .font(Theme.smallFont)
         .foregroundStyle(.secondary)
@@ -27,7 +30,8 @@ struct Chip: View {
         .frame(height: 20)
         .background(Theme.chipBackground, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.chipBorder, lineWidth: 0.5))
-        .fixedSize()
+        .fixedSize(horizontal: !truncates, vertical: true)
+        .help(truncates ? text : "")
     }
 }
 

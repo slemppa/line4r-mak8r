@@ -82,7 +82,8 @@ struct ProjectsView: View {
             .width(min: 96, ideal: 120, max: 150)
             TableColumn("Appetite") { row in
                 if let appetite = row.project.appetite, !appetite.isEmpty {
-                    Chip(text: appetite, systemImage: "hourglass")
+                    Chip(text: appetite, systemImage: "hourglass", truncates: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Dash()
                 }
@@ -92,7 +93,7 @@ struct ProjectsView: View {
                 if let date = DisplayDate.short(row.project.targetDate) {
                     Text(date)
                         .font(Theme.rowFont.monospacedDigit())
-                        .foregroundStyle(targetIsLate(row) ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(targetIsLate(row) ? AnyShapeStyle(Mak8rBrand.danger) : AnyShapeStyle(.secondary))
                 } else {
                     Dash()
                 }

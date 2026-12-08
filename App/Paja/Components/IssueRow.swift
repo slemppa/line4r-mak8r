@@ -108,7 +108,7 @@ struct IssueRow: View {
         if let due = node.issue.dueDate, let text = DisplayDate.short(due) {
             let overdue = due < DisplayDate.today() && node.issue.status != .done && node.issue.status != .canceled
             chips.append(ChipModel(id: "due", text: text, systemImage: "calendar",
-                                   tint: overdue ? .red : nil))
+                                   tint: overdue ? Mak8rBrand.danger : nil))
         }
         return chips
     }
