@@ -11,7 +11,7 @@ import AppKit
 import UIKit
 #endif
 
-public enum Mak8rProduct: String, CaseIterable {
+public enum Mak8rProduct: String, CaseIterable, Sendable {
     case mak8r
     case mail
     case ihmi
