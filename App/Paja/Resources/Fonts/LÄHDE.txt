@@ -1,0 +1,2 @@
+Lähde: mak8r-brand/fonts (Geist ja Geist Mono, SIL OFL 1.1, ks. OFL.txt).
+Paja rekisteröi fontit käynnistyksessä: Mak8rBrand.registerFonts(bundle: .main).

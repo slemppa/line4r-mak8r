@@ -6,6 +6,11 @@ import SwiftUI
 struct PajaApp: App {
     @State private var launch: Launch = .loading
 
+    init() {
+        // Geist ja Geist Mono (Resources/Fonts) prosessin käyttöön ennen ensimmäistä näkymää.
+        Mak8rBrand.registerFonts(bundle: .main)
+    }
+
     var body: some Scene {
         Window("Paja", id: "main") {
             switch launch {

@@ -14,6 +14,8 @@ targets:
     deploymentTarget: "26.0"
     sources:
       # Paja/Assets.xcassets sisältää AppIconin (design/icon/paja-icon-1024.png kaikkiin kokoihin).
+      # Paja/Brand/Mak8rBrand.swift ja Paja/Resources/Fonts/*.ttf ovat kopioita mak8r-brand-paketista;
+      # fontit menevät bundlen resursseiksi ja rekisteröidään käynnistyksessä (Mak8rBrand.registerFonts).
       - path: Paja
     info:
       path: Paja/Info.plist
