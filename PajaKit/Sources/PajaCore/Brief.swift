@@ -1,7 +1,8 @@
 import Foundation
 
 /// Projektin briefin jäsennys. Osiot tunnistetaan `## `-otsikoista; vertailu tehdään
-/// trimmattuna ja kirjainkoosta välittämättä. Tuntemattomat otsikot ja niiden sisältö ohitetaan.
+/// trimmattuna ja kirjainkoosta välittämättä. Vanhat suomenkieliset otsikot (esim. "Ongelma")
+/// tunnistetaan samoiksi osioiksi kuin englanninkieliset. Tuntemattomat otsikot ja niiden sisältö ohitetaan.
 public enum Brief {
     /// Vakio-osiot tässä järjestyksessä (sama lista kuin `Project.briefSections`).
     public static var sections: [String] { Project.briefSections }
@@ -9,10 +10,12 @@ public enum Brief {
     /// Briefin tiivistelmän enimmäispituus merkkeinä.
     public static let summaryLimit = 600
 
-    /// Osion nimi → sisältö (trimmattu). Mukana vain tunnetut osiot, jotka briefissä esiintyvät.
+    /// Vakio-osion nimi (englanniksi) → sisältö (trimmattu). Mukana vain tunnetut osiot, jotka briefissä esiintyvät.
     /// Jos sama osio esiintyy useasti, sisällöt yhdistetään tyhjällä rivillä.
     public static func parse(_ md: String) -> [String: String] {
-        let canonical = Dictionary(sections.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        let names = sections.map { ($0.lowercased(), $0) }
+            + Project.legacyBriefSections.map { ($0.key.lowercased(), $0.value) }
+        let canonical = Dictionary(names, uniquingKeysWith: { a, _ in a })
         var lines: [String: [String]] = [:]
         var order: [String] = []
         var current: String?   // nil = ei tunnetun osion sisällä
@@ -48,11 +51,11 @@ public enum Brief {
         return (filled, sections.count)
     }
 
-    /// Lyhyt tiivistelmä: Ongelma ja Valmis kun -osiot, enintään 600 merkkiä.
+    /// Lyhyt tiivistelmä: Problem- ja Done when -osiot, enintään 600 merkkiä.
     /// Tyhjät osiot jätetään pois; tyhjä brief antaa tyhjän merkkijonon.
     public static func summary(_ md: String) -> String {
         let parsed = parse(md)
-        let parts = ["Ongelma", "Valmis kun"].compactMap { name -> String? in
+        let parts = ["Problem", "Done when"].compactMap { name -> String? in
             guard let text = parsed[name], !text.isEmpty else { return nil }
             return "\(name): \(text)"
         }

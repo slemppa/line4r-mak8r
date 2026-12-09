@@ -91,10 +91,17 @@ public struct Project: Identifiable, Hashable, Sendable {
 
     /// Briefin vakio-osiot tässä järjestyksessä.
     public static let briefSections = [
-        "Ongelma", "Appetite", "Scope", "Ei scopessa", "Valmis kun", "Riippuvuudet", "Avoimet kysymykset",
+        "Problem", "Appetite", "Scope", "Out of scope", "Done when", "Dependencies", "Open questions",
     ]
 
-    /// Uuden projektin brief: seitsemän tyhjää `## Osio` -otsikkoa.
+    /// Vanhojen briefien suomenkieliset otsikot → vakio-osio. Jäsennys hyväksyy molemmat,
+    /// joten ennen englanninkielistä pohjaa kirjoitetut briefit toimivat ilman datamigraatiota.
+    public static let legacyBriefSections = [
+        "Ongelma": "Problem", "Ei scopessa": "Out of scope", "Valmis kun": "Done when",
+        "Riippuvuudet": "Dependencies", "Avoimet kysymykset": "Open questions",
+    ]
+
+    /// Uuden projektin brief: seitsemän tyhjää `## Osio` -otsikkoa (englanniksi).
     public static var briefTemplate: String {
         briefSections.map { "## \($0)\n" }.joined(separator: "\n")
     }

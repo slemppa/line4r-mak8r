@@ -592,8 +592,8 @@ extension ToolRegistry {
         tool("get_project", "Projektin koko brief, issueiden tiivis lista ja viimeisimmät 5 päätöstä.",
              ["project": projectRef, "area": areaScope], required: ["project"]),
         tool("create_project",
-             "Luo projektin alueeseen. Ilman briefiä projekti saa vakio-osiot (Ongelma, Appetite, Scope, Ei scopessa, "
-                + "Valmis kun, Riippuvuudet, Avoimet kysymykset).",
+             "Luo projektin alueeseen. Ilman briefiä projekti saa vakio-osiot (Problem, Appetite, Scope, Out of scope, "
+                + "Done when, Dependencies, Open questions).",
              ["area": areaRef, "name": prop(text, "Projektin nimi"), "status": projectStatus,
               "appetite": prop(text, "Appetite, esim. 2 viikkoa"), "targetDate": day,
               "brief": prop(text, "Brief markdownina (## Osio -otsikot)")],

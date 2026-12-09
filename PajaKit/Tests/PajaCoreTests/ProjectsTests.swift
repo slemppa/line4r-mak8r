@@ -8,7 +8,7 @@ import Testing
         let area = try store.createArea(name: "Sisu", key: "SISU", color: "", icon: "", by: .sami)
         let project = try store.createProject(areaId: area.id, name: "Peli", status: .shaping, by: .claude)
         let headings = project.brief.split(separator: "\n").filter { $0.hasPrefix("## ") }.map { String($0.dropFirst(3)) }
-        #expect(headings == ["Ongelma", "Appetite", "Scope", "Ei scopessa", "Valmis kun", "Riippuvuudet", "Avoimet kysymykset"])
+        #expect(headings == ["Problem", "Appetite", "Scope", "Out of scope", "Done when", "Dependencies", "Open questions"])
         #expect(project.status == .shaping)
     }
 

@@ -34,16 +34,16 @@ import Testing
     @Test func crlfBriefIsParsed() {
         let md = "## Ongelma\r\nSiilit eksyvät.\r\nToinen rivi.\r\n\r\n## Valmis kun\r\nKartta toimii.\r\n"
         let parsed = Brief.parse(md)
-        #expect(parsed["Ongelma"] == "Siilit eksyvät.\nToinen rivi.")
-        #expect(parsed["Valmis kun"] == "Kartta toimii.")
+        #expect(parsed["Problem"] == "Siilit eksyvät.\nToinen rivi.")
+        #expect(parsed["Done when"] == "Kartta toimii.")
         #expect(Brief.readiness(md) == (filled: 2, total: 7))
     }
 
     @Test func headingsMatchTrimmedAndCaseInsensitive() {
         let md = "##   ongelma  \nA\n## VALMIS KUN\nB"
         let parsed = Brief.parse(md)
-        #expect(parsed["Ongelma"] == "A")
-        #expect(parsed["Valmis kun"] == "B")
+        #expect(parsed["Problem"] == "A")
+        #expect(parsed["Done when"] == "B")
     }
 
     @Test func parseIgnoresUnknownHeadings() {
@@ -58,8 +58,8 @@ import Testing
             Scope-teksti
             """
         let parsed = Brief.parse(md)
-        #expect(Set(parsed.keys) == ["Ongelma", "Scope"])
-        #expect(parsed["Ongelma"] == "Ongelmateksti")
+        #expect(Set(parsed.keys) == ["Problem", "Scope"])
+        #expect(parsed["Problem"] == "Ongelmateksti")
         #expect(parsed["Scope"] == "### Alaotsikko\nScope-teksti")
         #expect(parsed.values.allSatisfy { !$0.contains("Tämä ei kuulu") })
     }
@@ -67,7 +67,7 @@ import Testing
     @Test func headingInsideCodeFenceIsContent() {
         let md = "## Scope\n```\n## Ongelma\n```\n"
         let parsed = Brief.parse(md)
-        #expect(parsed["Ongelma"] == nil)
+        #expect(parsed["Problem"] == nil)
         #expect(parsed["Scope"] == "```\n## Ongelma\n```")
     }
 
@@ -83,8 +83,8 @@ import Testing
         let summary = Brief.summary(md)
         #expect(summary.contains("Siilit eksyvät metsässä."))
         #expect(summary.contains("Siili löytää kotiin."))
-        #expect(summary.contains("Ongelma"))
-        #expect(summary.contains("Valmis kun"))
+        #expect(summary.contains("Problem"))
+        #expect(summary.contains("Done when"))
         #expect(!summary.contains("Kartta"))
     }
 
@@ -97,6 +97,14 @@ import Testing
         let summary = Brief.summary("## Ongelma\n\(long)\n## Valmis kun\nloppu")
         #expect(summary.count <= 600)
         #expect(summary.hasSuffix("…"))
-        #expect(summary.hasPrefix("Ongelma"))
+        #expect(summary.hasPrefix("Problem"))
+    }
+
+    @Test func finnishAndEnglishHeadingsAreTheSameSections() {
+        let old = "## Ongelma\nA\n## Ei scopessa\nB\n## Valmis kun\nC\n## Riippuvuudet\nD\n## Avoimet kysymykset\nE\n## Appetite\nF\n## Scope\nG"
+        let new = "## Problem\nA\n## Out of scope\nB\n## Done when\nC\n## Dependencies\nD\n## Open questions\nE\n## Appetite\nF\n## Scope\nG"
+        #expect(Brief.parse(old) == Brief.parse(new))
+        #expect(Brief.readiness(old) == (filled: 7, total: 7))
+        #expect(Brief.parse("## Ongelma\nA\n## problem\nB")["Problem"] == "A\n\nB")
     }
 }
