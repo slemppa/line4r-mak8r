@@ -97,5 +97,5 @@ enää käytetä eikä kehitetä. Tarvittaessa sen voi ajaa kansiossa `legacy/` 
 ## Tuotesivu (site/)
 
 `site/` on staattinen tuotesivu osoitteeseen paja.mak8r.fi (Cloudflare Pages, ks. `site/wrangler.toml`).
-Tyylit tulevat Mak8r-brändipaketin `tokens.css`-kopiosta. Kuvakaappaukset (`site/img/`) on otettu
+Tyylit tulevat Mak8r-brändipaketin `tokens.css`-kopiosta. Kuvakaappaukset (`site/public/img/`) on otettu
 keksityllä demodatalla, ei oikeasta kannasta. Sivua ei ole vielä julkaistu.
