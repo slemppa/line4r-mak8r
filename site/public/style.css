@@ -62,7 +62,6 @@ a:focus-visible, button:focus-visible {
   max-width: 34em; margin: 0 0 var(--mk-space-6); text-wrap: pretty;
 }
 .cta { display: flex; align-items: center; gap: var(--mk-space-3) var(--mk-space-5); flex-wrap: wrap; }
-/* Latauspainike näkyy vain, kun <html data-download="on">; muuten pelkkä teksti, joka ei näytä painikkeelta. */
 .dl { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mk-space-2); }
 .button {
   display: inline-flex; align-items: center; gap: var(--mk-space-2);
@@ -74,13 +73,7 @@ a:focus-visible, button:focus-visible {
 .button:hover { opacity: .88; }
 .button:active { transform: scale(.97); }
 .req { color: var(--muted); font-size: var(--mk-text-caption); }
-.soon {
-  display: inline-flex; align-items: center; gap: var(--mk-space-2); margin: 0;
-  color: var(--muted); font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout);
-}
-.soon .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--terra); }
-[data-download="off"] .dl, [data-download="on"] .soon { display: none; }
-.cta .ask { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout); }
+.cta .ask { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3em; min-height: 48px; font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout); }
 
 .keys kbd {
   font: 500 var(--mk-text-caption)/1 var(--mk-font-mono); color: var(--ink);
@@ -103,6 +96,7 @@ a:focus-visible, button:focus-visible {
 /* Claude */
 .claude { padding-block: var(--mk-space-8) var(--mk-space-4); }
 .claude h2 { color: var(--ink); font-size: var(--mk-text-title2); line-height: var(--mk-leading-title2); font-weight: 600; letter-spacing: var(--mk-tracking-title2); margin: 0 0 var(--mk-space-3); }
+.claude .note { color: var(--muted); font-size: var(--mk-text-callout); margin: var(--mk-space-3) 0 0; }
 .claude p { max-width: 36em; margin: 0 0 var(--mk-space-5); text-wrap: pretty; }
 .claude pre {
   margin: 0; padding: var(--mk-space-4) var(--mk-space-5); overflow-x: auto;
