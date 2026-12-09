@@ -127,10 +127,10 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, Ex
 struct MCPServer: Sendable {
     static let protocolVersion = "2025-06-18"
     static let instructions = """
-        Paja on käyttäjän paikallinen projekti- ja issue-hallinta (kuten Linear). Alueet (esim. SISU) sisältävät \
-        projekteja ja issueita; issueihin viitataan tunnuksilla kuten "SISU-12". Aloita list_areas tai \
-        get_area_overview. Listat ovat tiiviitä; hae yksityiskohdat get_issue- tai get_project-työkalulla. \
-        Poisto on arkistointi. Vastaa käyttäjälle suomeksi, jos hän kirjoittaa suomeksi.
+        Paja is the user's local project and issue tracker (like Linear). Areas (e.g. SISU) contain \
+        projects and issues; issues are referred to by identifiers like "SISU-12". Start with list_areas or \
+        get_area_overview. Lists are compact; fetch details with get_issue or get_project. \
+        Deleting means archiving. Reply in the user's language.
         """
 
     let tools: ToolRegistry

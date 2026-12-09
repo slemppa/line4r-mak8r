@@ -564,82 +564,82 @@ extension ToolRegistry {
         prop(anyOf: ["string", "null"], description)
     }
 
-    private static let areaRef = prop(text, "Alueen avain (esim. SISU) tai nimi")
-    private static let projectRef = prop(text, "Projektin id tai nimi")
-    private static let areaScope = prop(text, "Alue, jonka sisältä projektia haetaan nimellä (avain tai nimi)")
-    private static let issueRef = prop(text, "Issuen tunniste, esim. SISU-12")
-    private static let issueStatus = prop(text, "Issuen tila: backlog, todo, inProgress, inReview, done, canceled")
-    private static let projectStatus = prop(text, "Projektin tila: backlog, shaping, shaped, inProgress, done, canceled")
-    private static let priority = prop(anyOf: ["integer", "string"], "Prioriteetti: 0 = ei, 1 = urgent, 2 = high, 3 = medium, 4 = low")
-    private static let day = prop(text, "Päivä muodossa YYYY-MM-DD")
-    private static let labels = listProp(of: "string", "Labelien nimet")
+    private static let areaRef = prop(text, "Area key (e.g. SISU) or name")
+    private static let projectRef = prop(text, "Project id or name")
+    private static let areaScope = prop(text, "Area to look the project up in by name (key or name)")
+    private static let issueRef = prop(text, "Issue identifier, e.g. SISU-12")
+    private static let issueStatus = prop(text, "Issue status: backlog, todo, inProgress, inReview, done, canceled")
+    private static let projectStatus = prop(text, "Project status: backlog, shaping, shaped, inProgress, done, canceled")
+    private static let priority = prop(anyOf: ["integer", "string"], "Priority: 0 = none, 1 = urgent, 2 = high, 3 = medium, 4 = low")
+    private static let day = prop(text, "Date as YYYY-MM-DD")
+    private static let labels = listProp(of: "string", "Label names")
 
     static let allDefinitions: [ToolDefinition] = [
-        tool("list_areas", "Listaa alueet: avain, nimi, avoimet issuet ja käynnissä olevat projektit."),
+        tool("list_areas", "Lists areas: key, name, open issues and projects in progress."),
         tool("get_area_overview",
-             "Alueen tilannekuva: käynnissä olevat projektit, aktiiviset issuet ja viimeisimmät päätökset.",
+             "Area overview: projects in progress, active issues and the latest decisions.",
              ["area": areaRef], required: ["area"]),
-        tool("create_area", "Luo alueen. Avain on 2–5 merkkiä (A–Z, 0–9) ja toimii issuetunnisteiden etuliitteenä.",
-             ["name": prop(text, "Alueen nimi"), "key": prop(text, "Alueen avain, esim. SISU"),
-              "icon": prop(text, "Ikoni: SF Symbol -nimi, ei emojia (esim. brain.head.profile, map, pawprint)"), "color": prop(text, "Väri, esim. #5E6AD2")],
+        tool("create_area", "Creates an area. The key is 2–5 characters (A–Z, 0–9) and prefixes issue identifiers.",
+             ["name": prop(text, "Area name"), "key": prop(text, "Area key, e.g. SISU"),
+              "icon": prop(text, "Icon: an SF Symbol name, not an emoji (e.g. brain.head.profile, map, pawprint)"), "color": prop(text, "Color, e.g. #5E6AD2")],
              required: ["name", "key"]),
-        tool("update_area", "Päivittää alueen nimen, avaimen, ikonin tai värin. Vain annetut kentät muuttuvat.",
-             ["area": areaRef, "name": prop(text, "Uusi nimi"), "key": prop(text, "Uusi avain"),
-              "icon": prop(text, "Uusi ikoni: SF Symbol -nimi, ei emojia"), "color": prop(text, "Uusi väri")],
+        tool("update_area", "Updates an area's name, key, icon or color. Only the given fields change.",
+             ["area": areaRef, "name": prop(text, "New name"), "key": prop(text, "New key"),
+              "icon": prop(text, "New icon: an SF Symbol name, not an emoji"), "color": prop(text, "New color")],
              required: ["area"]),
-        tool("list_projects", "Listaa projektit tiiviisti (id, nimi, alue, tila, appetite, edistyminen).",
+        tool("list_projects", "Lists projects compactly (id, name, area, status, appetite, progress).",
              ["area": areaRef, "status": projectStatus]),
-        tool("get_project", "Projektin koko brief, issueiden tiivis lista ja viimeisimmät 5 päätöstä.",
+        tool("get_project", "The project's full brief, a compact list of its issues and the latest 5 decisions.",
              ["project": projectRef, "area": areaScope], required: ["project"]),
         tool("create_project",
-             "Luo projektin alueeseen. Ilman briefiä projekti saa vakio-osiot (Problem, Appetite, Scope, Out of scope, "
+             "Creates a project in an area. Without a brief the project gets the standard sections (Problem, Appetite, Scope, Out of scope, "
                 + "Done when, Dependencies, Open questions).",
-             ["area": areaRef, "name": prop(text, "Projektin nimi"), "status": projectStatus,
-              "appetite": prop(text, "Appetite, esim. 2 viikkoa"), "targetDate": day,
-              "brief": prop(text, "Brief markdownina (## Osio -otsikot)")],
+             ["area": areaRef, "name": prop(text, "Project name"), "status": projectStatus,
+              "appetite": prop(text, "Appetite, e.g. 2 weeks"), "targetDate": day,
+              "brief": prop(text, "Brief as markdown (## Section headings)")],
              required: ["area", "name"]),
-        tool("update_project", "Päivittää projektin nimen, tilan, appetiten tai tavoitepäivän. null tyhjentää kentän.",
-             ["project": projectRef, "area": areaScope, "name": prop(text, "Uusi nimi"), "status": projectStatus,
-              "appetite": nullableText("Appetite tai null"), "targetDate": nullableText("YYYY-MM-DD tai null")],
+        tool("update_project", "Updates a project's name, status, appetite or target date. null clears a field.",
+             ["project": projectRef, "area": areaScope, "name": prop(text, "New name"), "status": projectStatus,
+              "appetite": nullableText("Appetite or null"), "targetDate": nullableText("YYYY-MM-DD or null")],
              required: ["project"]),
-        tool("save_brief", "Korvaa projektin briefin markdownilla. Käytä ## Osio -otsikoita.",
-             ["project": projectRef, "area": areaScope, "markdown": prop(text, "Koko brief markdownina")],
+        tool("save_brief", "Replaces the project's brief with markdown. Use ## Section headings.",
+             ["project": projectRef, "area": areaScope, "markdown": prop(text, "The whole brief as markdown")],
              required: ["project", "markdown"]),
-        tool("list_issues", "Listaa issuet tiiviisti (tunniste, otsikko, tila, prioriteetti). Arkistoidut eivät näy.",
+        tool("list_issues", "Lists issues compactly (identifier, title, status, priority). Archived issues are not shown.",
              ["area": areaRef, "project": projectRef, "status": issueStatus,
-              "cycle": prop(text, "Cyclen nimi"), "limit": prop("integer", "Enintään näin monta (oletus 50)")]),
+              "cycle": prop(text, "Cycle name"), "limit": prop("integer", "At most this many (default 50)")]),
         tool("get_issue",
-             "Issuen kaikki tiedot yhdellä kutsulla: kuvaus, alaissuet, kommentit ja projektin briefin tiivistelmä.",
+             "Everything about an issue in one call: description, sub-issues, comments and a summary of the project's brief.",
              ["id": issueRef], required: ["id"]),
-        tool("create_issue", "Luo issuen alueeseen. Projekti, cycle ja labelit annetaan nimillä, yläissue tunnisteella.",
-             ["area": areaRef, "title": prop(text, "Otsikko"), "description": prop(text, "Kuvaus markdownina"),
+        tool("create_issue", "Creates an issue in an area. Project, cycle and labels are given by name, the parent by identifier.",
+             ["area": areaRef, "title": prop(text, "Title"), "description": prop(text, "Description as markdown"),
               "status": issueStatus, "priority": priority, "project": projectRef,
-              "cycle": prop(text, "Cyclen nimi"), "parent": prop(text, "Yläissuen tunniste"),
+              "cycle": prop(text, "Cycle name"), "parent": prop(text, "Parent issue identifier"),
               "labels": labels, "dueDate": day],
              required: ["area", "title"]),
-        tool("update_issue", "Päivittää issuen. Vain annetut kentät muuttuvat; null tyhjentää projektin, cyclen, "
-                + "yläissuen tai eräpäivän, ja labels korvaa koko labelilistan.",
-             ["id": issueRef, "title": prop(text, "Uusi otsikko"), "description": prop(text, "Uusi kuvaus"),
-              "status": issueStatus, "priority": priority, "project": nullableText("Projektin nimi/id tai null"),
-              "cycle": nullableText("Cyclen nimi tai null"), "parent": nullableText("Yläissue tai null"),
-              "labels": labels, "dueDate": nullableText("YYYY-MM-DD tai null")],
+        tool("update_issue", "Updates an issue. Only the given fields change; null clears the project, cycle, "
+                + "parent or due date, and labels replaces the whole label list.",
+             ["id": issueRef, "title": prop(text, "New title"), "description": prop(text, "New description"),
+              "status": issueStatus, "priority": priority, "project": nullableText("Project name/id or null"),
+              "cycle": nullableText("Cycle name or null"), "parent": nullableText("Parent issue or null"),
+              "labels": labels, "dueDate": nullableText("YYYY-MM-DD or null")],
              required: ["id"]),
-        tool("archive_issue", "Arkistoi issuen (poisto; palautettavissa sovelluksesta).",
+        tool("archive_issue", "Archives an issue (deletion; can be restored in the app).",
              ["id": issueRef], required: ["id"]),
         tool("add_comment",
-             "Lisää kommentin issueen tai projektiin. Laji: note (oletus), decision (päätös) tai progress (edistyminen).",
-             ["issue": issueRef, "project": projectRef, "area": areaScope, "body": prop(text, "Kommentti markdownina"),
-              "kind": prop(text, "note, decision tai progress")],
+             "Adds a comment to an issue or a project. Kind: note (default), decision or progress.",
+             ["issue": issueRef, "project": projectRef, "area": areaScope, "body": prop(text, "Comment as markdown"),
+              "kind": prop(text, "note, decision or progress")],
              required: ["body"]),
-        tool("list_labels", "Listaa labelit."),
-        tool("create_label", "Luo labelin.", ["name": prop(text, "Nimi"), "color": prop(text, "Väri")],
+        tool("list_labels", "Lists labels."),
+        tool("create_label", "Creates a label.", ["name": prop(text, "Name"), "color": prop(text, "Color")],
              required: ["name"]),
-        tool("list_cycles", "Listaa cyclet (esim. Build A, Build B, Cooldown) ja merkitsee nykyisen."),
-        tool("create_cycle", "Luo cyclen. Päivät mukaan lukien.",
-             ["name": prop(text, "Nimi, esim. Build A"), "startsOn": day, "endsOn": day],
+        tool("list_cycles", "Lists cycles (e.g. Build A, Build B, Cooldown) and marks the current one."),
+        tool("create_cycle", "Creates a cycle. Dates are inclusive.",
+             ["name": prop(text, "Name, e.g. Build A"), "startsOn": day, "endsOn": day],
              required: ["name", "startsOn", "endsOn"]),
-        tool("search", "Hakee tekstillä issueiden otsikoista ja kuvauksista sekä projektien nimistä ja briefeistä.",
-             ["query": prop(text, "Hakuteksti"), "limit": prop("integer", "Enintään näin monta (oletus 20)")],
+        tool("search", "Searches text in issue titles and descriptions and in project names and briefs.",
+             ["query": prop(text, "Search text"), "limit": prop("integer", "At most this many (default 20)")],
              required: ["query"]),
     ]
 }
