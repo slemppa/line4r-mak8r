@@ -13,25 +13,55 @@ Rakenne:
 - `scripts/build-native.sh` – rakentaa sovelluksen ja MCP-binäärin
 - `legacy/` – vanha Node-versio (Line4r), ks. alla
 
-## Rakentaminen
+## Rakenna itse
 
-Vaatii Xcoden ja XcodeGenin (`brew install xcodegen`).
+Pajaa ei jaeta valmiina sovelluksena: jokainen rakentaa sen itse lähdekoodista. Apple-tiliä ei
+tarvita, koska sovellus allekirjoitetaan oletuksena ad hoc omalle koneelle.
+
+Vaatimukset:
+
+- macOS 26 tai uudempi (Apple silicon tai Intel)
+- Xcode 26 tai uudempi (Swift 6.2), komentorivityökaluineen. Kerran: `sudo xcodebuild -license accept`
+- XcodeGen: `brew install xcodegen`
+
+Rakennus ja asennus:
 
 ```bash
+git clone https://github.com/slemppa/line4r-mak8r.git
+cd line4r-mak8r
 bash scripts/build-native.sh               # rakenna ja asenna ~/Applications/Paja.app
 bash scripts/build-native.sh --no-install  # vain rakenna (App/build/Build/Products/Release/Paja.app)
 ```
 
-Skripti rakentaa `paja-mcp`:n release-tilassa, generoi Xcode-projektin, rakentaa sovelluksen,
-kopioi MCP-binäärin polkuun `Paja.app/Contents/MacOS/paja-mcp` ja allekirjoittaa paketin ad hoc.
-Jos `~/Applications/Paja.app` on jonkin muun sovelluksen paketti, se siirretään talteen
-`.bak`-päätteellä eikä sitä poisteta.
+Skripti rakentaa `paja-mcp`:n release-tilassa, generoi Xcode-projektin (`App/project.yml` →
+`App/Paja.xcodeproj`, ei versionhallinnassa), rakentaa sovelluksen, kopioi MCP-binäärin polkuun
+`Paja.app/Contents/MacOS/paja-mcp` ja allekirjoittaa paketin. Jos `~/Applications/Paja.app` on jonkin
+muun sovelluksen paketti, se siirretään talteen `.bak`-päätteellä eikä sitä poisteta.
+
+Allekirjoitus:
+
+- **Ad hoc (oletus).** Toimii vain koneella, jolla sovellus rakennettiin. Itse rakennettua sovellusta
+  Gatekeeper ei estä.
+- **Oma Apple Development -identiteetti** (ilmainen Apple-tili riittää: Xcode → Settings → Accounts →
+  Manage Certificates → + → Apple Development). Allekirjoitus pysyy samana rakennuskerrasta toiseen:
+
+  ```bash
+  security find-identity -v -p codesigning   # katso identiteetin nimi
+  PAJA_SIGN_IDENTITY="Apple Development: Nimi (TEAMID)" bash scripts/build-native.sh
+  ```
+
+Kehitys Xcodessa: `cd App && xcodegen generate && open Paja.xcodeproj`.
 
 Testit:
 
 ```bash
 cd PajaKit && swift test
 ```
+
+Paikallinen DMG (esim. toiselle omalle koneelle): `bash scripts/release-dmg.sh` tekee tiedoston
+`dist/Paja.dmg`. Ad hoc -allekirjoitettu DMG avautuu toisella koneella vasta, kun sovelluksen
+karanteeni poistetaan (`xattr -dr com.apple.quarantine /Applications/Paja.app`), joten sitä ei ole
+tarkoitettu jakeluun.
 
 ## Data
 
@@ -99,39 +129,3 @@ enää käytetä eikä kehitetä. Tarvittaessa sen voi ajaa kansiossa `legacy/` 
 `site/` on staattinen tuotesivu osoitteeseen paja.mak8r.fi (Cloudflare Pages, ks. `site/wrangler.toml`).
 Tyylit tulevat Mak8r-brändipaketin `tokens.css`-kopiosta. Kuvakaappaukset (`site/public/img/`) on otettu
 keksityllä demodatalla, ei oikeasta kannasta. Julkaisu: `cd site && npx wrangler pages deploy`.
-
-## Julkaisu (suora lataus)
-
-Paja jaetaan DMG:nä sivulta paja.mak8r.fi. `scripts/release-dmg.sh` rakentaa julkaisuversion
-(sovellus ja MCP universal-binääreinä), allekirjoittaa, notarisoi ja tekee tiedostot `dist/Paja.dmg`
-ja `dist/Paja-<versio>.dmg`. `dist/` ei ole versionhallinnassa.
-
-Kerran ennen ensimmäistä julkaisua:
-
-1. **Developer ID Application -varmenne** avainnippuun (Xcode → Settings → Accounts → Manage
-   Certificates → + → Developer ID Application). Skripti löytää sen itse, tai sen voi antaa
-   muuttujalla `PAJA_SIGN_IDENTITY`. Ilman varmennetta skripti tekee ad hoc -allekirjoitetun DMG:n,
-   joka kelpaa vain omaan testiin.
-2. **notarytoolin keychain-profiili.** Tunnukset menevät vain avainnippuun, eivät repoon:
-
-   ```bash
-   xcrun notarytool store-credentials paja-notary --apple-id <Apple ID> --team-id <Team ID>
-   ```
-
-   notarytool kysyy app-specific passwordin, jonka saa osoitteesta appleid.apple.com (Sign-In and
-   Security → App-Specific Passwords). Profiilin nimen voi vaihtaa muuttujalla `PAJA_NOTARY_PROFILE`.
-   Ilman profiilia skripti ei lähetä mitään Applelle.
-
-Jokainen julkaisu:
-
-1. Nosta `MARKETING_VERSION` (ja `CURRENT_PROJECT_VERSION`) tiedostossa `App/project.yml`.
-2. `bash scripts/release-dmg.sh`. Lopussa pitää lukea `allekirjoitus: Developer ID Application: …` ja
-   `notarisoitu: kyllä`. Muuten DMG:tä ei julkaista.
-3. Tarkista toisella käyttäjätilillä tai koneella, että DMG aukeaa ilman Gatekeeper-varoitusta:
-   `spctl -a -vv -t install dist/Paja.dmg`.
-4. Kopioi `dist/Paja.dmg` → `site/public/download/Paja.dmg`. Latauslinkki osoittaa aina tähän
-   vakionimeen. Cloudflare Pages ottaa enintään 25 MiB tiedoston (DMG on nyt noin 4 MiB).
-5. Ensimmäisellä kerralla vaihda `site/public/index.html`:n `<html data-download="off">` arvoon `"on"`.
-   Silloin "Lataus tulossa" -tekstin tilalle tulee "Lataa Macille" -painike.
-6. `cd site && npx wrangler pages deploy`.
-
