@@ -98,4 +98,40 @@ enää käytetä eikä kehitetä. Tarvittaessa sen voi ajaa kansiossa `legacy/` 
 
 `site/` on staattinen tuotesivu osoitteeseen paja.mak8r.fi (Cloudflare Pages, ks. `site/wrangler.toml`).
 Tyylit tulevat Mak8r-brändipaketin `tokens.css`-kopiosta. Kuvakaappaukset (`site/public/img/`) on otettu
-keksityllä demodatalla, ei oikeasta kannasta. Sivua ei ole vielä julkaistu.
+keksityllä demodatalla, ei oikeasta kannasta. Julkaisu: `cd site && npx wrangler pages deploy`.
+
+## Julkaisu (suora lataus)
+
+Paja jaetaan DMG:nä sivulta paja.mak8r.fi. `scripts/release-dmg.sh` rakentaa julkaisuversion
+(sovellus ja MCP universal-binääreinä), allekirjoittaa, notarisoi ja tekee tiedostot `dist/Paja.dmg`
+ja `dist/Paja-<versio>.dmg`. `dist/` ei ole versionhallinnassa.
+
+Kerran ennen ensimmäistä julkaisua:
+
+1. **Developer ID Application -varmenne** avainnippuun (Xcode → Settings → Accounts → Manage
+   Certificates → + → Developer ID Application). Skripti löytää sen itse, tai sen voi antaa
+   muuttujalla `PAJA_SIGN_IDENTITY`. Ilman varmennetta skripti tekee ad hoc -allekirjoitetun DMG:n,
+   joka kelpaa vain omaan testiin.
+2. **notarytoolin keychain-profiili.** Tunnukset menevät vain avainnippuun, eivät repoon:
+
+   ```bash
+   xcrun notarytool store-credentials paja-notary --apple-id <Apple ID> --team-id <Team ID>
+   ```
+
+   notarytool kysyy app-specific passwordin, jonka saa osoitteesta appleid.apple.com (Sign-In and
+   Security → App-Specific Passwords). Profiilin nimen voi vaihtaa muuttujalla `PAJA_NOTARY_PROFILE`.
+   Ilman profiilia skripti ei lähetä mitään Applelle.
+
+Jokainen julkaisu:
+
+1. Nosta `MARKETING_VERSION` (ja `CURRENT_PROJECT_VERSION`) tiedostossa `App/project.yml`.
+2. `bash scripts/release-dmg.sh`. Lopussa pitää lukea `allekirjoitus: Developer ID Application: …` ja
+   `notarisoitu: kyllä`. Muuten DMG:tä ei julkaista.
+3. Tarkista toisella käyttäjätilillä tai koneella, että DMG aukeaa ilman Gatekeeper-varoitusta:
+   `spctl -a -vv -t install dist/Paja.dmg`.
+4. Kopioi `dist/Paja.dmg` → `site/public/download/Paja.dmg`. Latauslinkki osoittaa aina tähän
+   vakionimeen. Cloudflare Pages ottaa enintään 25 MiB tiedoston (DMG on nyt noin 4 MiB).
+5. Ensimmäisellä kerralla vaihda `site/public/index.html`:n `<html data-download="off">` arvoon `"on"`.
+   Silloin "Lataus tulossa" -tekstin tilalle tulee "Lataa Macille" -painike.
+6. `cd site && npx wrangler pages deploy`.
+

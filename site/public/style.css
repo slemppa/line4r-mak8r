@@ -62,14 +62,25 @@ a:focus-visible, button:focus-visible {
   max-width: 34em; margin: 0 0 var(--mk-space-6); text-wrap: pretty;
 }
 .cta { display: flex; align-items: center; gap: var(--mk-space-3) var(--mk-space-5); flex-wrap: wrap; }
-.soon {
-  display: inline-flex; align-items: center; gap: var(--mk-space-3);
+/* Latauspainike näkyy vain, kun <html data-download="on">; muuten pelkkä teksti, joka ei näytä painikkeelta. */
+.dl { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mk-space-2); }
+.button {
+  display: inline-flex; align-items: center; gap: var(--mk-space-2);
   background: var(--mk-ink); color: var(--mk-on-ink);
-  font-weight: 500; font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout);
-  padding: var(--mk-space-3) var(--mk-space-5); min-height: 48px; border-radius: var(--mk-radius-pill);
+  font-weight: 600; font-size: var(--mk-text-body); letter-spacing: var(--mk-tracking-callout);
+  padding: var(--mk-space-3) var(--mk-space-6); min-height: 48px; border-radius: var(--mk-radius-pill);
+  transition: transform 100ms ease-out, opacity 100ms ease-out;
+}
+.button:hover { opacity: .88; }
+.button:active { transform: scale(.97); }
+.req { color: var(--muted); font-size: var(--mk-text-caption); }
+.soon {
+  display: inline-flex; align-items: center; gap: var(--mk-space-2); margin: 0;
+  color: var(--muted); font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout);
 }
 .soon .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--terra); }
-.cta .ask { font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout); }
+[data-download="off"] .dl, [data-download="on"] .soon { display: none; }
+.cta .ask { align-self: flex-start; display: inline-flex; align-items: center; min-height: 48px; font-size: var(--mk-text-callout); letter-spacing: var(--mk-tracking-callout); }
 
 .keys kbd {
   font: 500 var(--mk-text-caption)/1 var(--mk-font-mono); color: var(--ink);
