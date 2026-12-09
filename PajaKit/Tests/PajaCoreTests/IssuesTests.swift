@@ -48,13 +48,13 @@ import Testing
             _ = try store.issue(identifier: "SISU-999")
             Issue.record("piti heittää")
         } catch {
-            #expect("\(error)" == "Issueta SISU-999 ei löydy")
+            #expect("\(error)" == "Issue SISU-999 not found")
         }
         do {
             _ = try store.issue(identifier: "sisu-999")
             Issue.record("piti heittää")
         } catch {
-            #expect("\(error)" == "Issueta SISU-999 ei löydy")
+            #expect("\(error)" == "Issue SISU-999 not found")
         }
     }
 
@@ -117,7 +117,7 @@ import Testing
     @Test func archivedIssueIsHiddenFromIdentifierLookupByDefault() throws {
         let issue = try store.createIssue(areaId: sisu.id, title: "Vanha", by: .sami)
         try store.archiveIssue(issue.id, by: .sami)
-        #expect(throws: StoreError.notFound("Issueta SISU-1 ei löydy")) {
+        #expect(throws: StoreError.notFound("Issue SISU-1 not found")) {
             _ = try store.issue(identifier: "SISU-1")
         }
         let found = try store.issue(identifier: "sisu-1", includeArchived: true)

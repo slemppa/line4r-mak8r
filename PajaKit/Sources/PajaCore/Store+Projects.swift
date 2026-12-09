@@ -6,7 +6,7 @@ extension Store {
     public func createProject(areaId: String, name: String, status: ProjectStatus = .backlog,
                               appetite: String? = nil, targetDate: String? = nil, brief: String? = nil,
                               by actor: Actor) throws -> Project {
-        let name = try Store.nonEmpty(name, "Projektin nimi")
+        let name = try Store.nonEmpty(name, "Project name")
         return try write { db in
             let area = try Store.fetchArea(db, id: areaId)
             let id = Store.newID(), now = Store.now()
@@ -17,23 +17,23 @@ extension Store {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, [.text(id), .text(areaId), .text(name), .text(status.rawValue), .text(appetite), .text(targetDate),
                       .text(brief ?? Project.briefTemplate), .int(order), .text(now), .text(now)])
-            try db.logActivity(actor, "project", id, "loi projektin \(name) alueeseen \(area.key)")
+            try db.logActivity(actor, "project", id, "created project \(name) in area \(area.key)")
             return try Store.fetchProject(db, id: id)
         }
     }
 
     @discardableResult
     public func updateProject(_ id: String, patch: ProjectPatch, by actor: Actor) throws -> Project {
-        let newName = try patch.name.map { try Store.nonEmpty($0, "Projektin nimi") }
+        let newName = try patch.name.map { try Store.nonEmpty($0, "Project name") }
         return try write { db in
             var project = try Store.fetchProject(db, id: id)
             var changes: [String] = []
             if let newName, newName != project.name {
-                changes.append("nimi: \(project.name) → \(newName)")
+                changes.append("name: \(project.name) → \(newName)")
                 project.name = newName
             }
             if let status = patch.status, status != project.status {
-                changes.append("tila: \(project.status.title) → \(status.title)")
+                changes.append("status: \(project.status.title) → \(status.title)")
                 project.status = status
             }
             if let appetite = patch.appetite, appetite != project.appetite {
@@ -41,11 +41,11 @@ extension Store {
                 project.appetite = appetite
             }
             if let target = patch.targetDate, target != project.targetDate {
-                changes.append("tavoitepäivä: \(target ?? "–")")
+                changes.append("target date: \(target ?? "–")")
                 project.targetDate = target
             }
             if let order = patch.sortOrder, order != project.sortOrder {
-                changes.append("järjestys")
+                changes.append("order")
                 project.sortOrder = order
             }
             guard !changes.isEmpty else { return project }
@@ -66,7 +66,7 @@ extension Store {
             let project = try Store.fetchProject(db, id: projectId)
             try db.execute("UPDATE projects SET brief = ?, updatedAt = ? WHERE id = ?",
                            [.text(markdown), .text(Store.now()), .text(projectId)])
-            try db.logActivity(actor, "brief", projectId, "päivitti projektin \(project.name) briefin")
+            try db.logActivity(actor, "brief", projectId, "updated the brief of project \(project.name)")
         }
     }
 
@@ -89,7 +89,7 @@ extension Store {
 
     static func fetchProject(_ db: Connection, id: String) throws -> Project {
         guard let row = try db.query("SELECT * FROM projects WHERE id = ?", [.text(id)]).first else {
-            throw StoreError.notFound("Projektia \(id) ei löydy")
+            throw StoreError.notFound("Project \(id) not found")
         }
         return Project(row: row)
     }

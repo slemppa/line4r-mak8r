@@ -155,7 +155,7 @@ private func parse(_ text: String) throws -> JSONValue {
 
     @Test func unknownIssueReturnsIsError() throws {
         let (_, tools, _) = try setUp()
-        #expect(throws: StoreError.notFound("Issueta SISU-999 ei löydy")) {
+        #expect(throws: StoreError.notFound("Issue SISU-999 not found")) {
             try tools.call("get_issue", ["id": "SISU-999"])
         }
         let server = MCPServer(tools: tools)
@@ -165,7 +165,7 @@ private func parse(_ text: String) throws -> JSONValue {
         ])))
         #expect(response["id"]?.intValue == 7)
         #expect(response["result"]?["isError"]?.boolValue == true)
-        #expect(response["result"]?["content"]?.arrayValue?.first?["text"]?.stringValue == "Issueta SISU-999 ei löydy")
+        #expect(response["result"]?["content"]?.arrayValue?.first?["text"]?.stringValue == "Issue SISU-999 not found")
     }
 
     @Test func addDecisionAppearsInOverview() throws {
@@ -244,7 +244,7 @@ private func parse(_ text: String) throws -> JSONValue {
 
         let hits = try #require(parse(tools.call("search", ["query": "PÄÄSIÄINEN"])).arrayValue)
         #expect(hits.first?["id"]?.stringValue == "SISU-1")
-        #expect(throws: StoreError.notFound("Aluetta XYZ ei löydy")) { try tools.call("list_issues", ["area": "xyz"]) }
+        #expect(throws: StoreError.notFound("Area XYZ not found")) { try tools.call("list_issues", ["area": "xyz"]) }
     }
 
     @Test func freshPathCreatesDatabase() throws {

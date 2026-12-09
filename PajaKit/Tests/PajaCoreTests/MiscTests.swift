@@ -40,7 +40,7 @@ import Testing
 
     @Test func commentOnUnknownParentThrowsNotFound() throws {
         let (store, _, _, _) = try makeStore()
-        #expect(throws: StoreError.notFound("Issueta nope ei löydy")) {
+        #expect(throws: StoreError.notFound("Issue nope not found")) {
             try store.addComment(issueId: "nope", projectId: nil, body: "x", kind: .note, by: .sami)
         }
     }
@@ -152,7 +152,7 @@ import Testing
         #expect(throws: StoreError.self) {
             try store.saveDoc(id: nil, areaId: nil, projectId: nil, title: "x", body: "", by: .sami)
         }
-        #expect(throws: StoreError.notFound("Dokumenttia nope ei löydy")) {
+        #expect(throws: StoreError.notFound("Document nope not found")) {
             try store.saveDoc(id: "nope", areaId: area.id, projectId: nil, title: "x", body: "", by: .sami)
         }
     }

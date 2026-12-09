@@ -84,7 +84,7 @@ public final class Connection {
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
         let rc = sqlite3_open_v2(path, &db, flags, nil)
         guard rc == SQLITE_OK, let db else {
-            let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "yhteyttä ei voitu avata"
+            let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "couldn’t open the connection"
             if let db { sqlite3_close_v2(db) }
             throw SQLiteError(code: rc, message: message)
         }
@@ -135,7 +135,7 @@ public final class Connection {
         if Set(names).count != names.count {
             let duplicates = Set(names.filter { name in names.count(where: { $0 == name }) > 1 })
             throw SQLiteError(code: SQLITE_MISUSE,
-                              message: "kyselyssä on sama sarakenimi useasti (\(duplicates.sorted().joined(separator: ", "))): \(sql)")
+                              message: "the query has a duplicate column name (\(duplicates.sorted().joined(separator: ", "))): \(sql)")
         }
         var rows: [Row] = []
         while true {
@@ -169,18 +169,18 @@ public final class Connection {
         }
         guard rc == SQLITE_OK else { throw error(rc) }
         guard let stmt else {
-            throw SQLiteError(code: SQLITE_MISUSE, message: "tyhjä SQL-lause: \(sql)")
+            throw SQLiteError(code: SQLITE_MISUSE, message: "empty SQL statement: \(sql)")
         }
         guard trailing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             sqlite3_finalize(stmt)
             throw SQLiteError(code: SQLITE_MISUSE,
-                              message: "useita lauseita; käytä executeScript(_:): \(sql)")
+                              message: "multiple statements; use executeScript(_:): \(sql)")
         }
         let expected = Int(sqlite3_bind_parameter_count(stmt))
         guard expected == args.count else {
             sqlite3_finalize(stmt)
             throw SQLiteError(code: SQLITE_RANGE,
-                              message: "parametreja annettiin \(args.count), odotettiin \(expected): \(sql)")
+                              message: "got \(args.count) parameters, expected \(expected): \(sql)")
         }
         for (offset, value) in args.enumerated() {
             let index = Int32(offset + 1)

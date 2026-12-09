@@ -64,7 +64,7 @@ public final class Store: @unchecked Sendable {
         var shouldNotify = false
         let value: T = try lock.withLock {
             if depth == 0 {
-                precondition(connection.isAutocommit, "yhteydellä on avoin transaktio Storen ulkopuolelta")
+                precondition(connection.isAutocommit, "the connection has an open transaction from outside Store")
                 try connection.execute(write ? "BEGIN IMMEDIATE" : "BEGIN DEFERRED")
                 depth = 1
                 wroteInTransaction = write
@@ -82,7 +82,7 @@ public final class Store: @unchecked Sendable {
             }
 
             if write && !outerIsWrite {
-                throw StoreError.invalid("Kirjoitus lukutransaktion (Store.read) sisällä ei ole sallittu")
+                throw StoreError.invalid("Writing inside a read transaction (Store.read) is not allowed")
             }
             depth += 1
             defer { depth -= 1 }

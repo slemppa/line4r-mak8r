@@ -18,7 +18,7 @@ extension Store {
                             status: IssueStatus = .backlog, priority: Priority = .none,
                             projectId: String? = nil, cycleId: String? = nil, parentId: String? = nil,
                             labelIds: [String] = [], dueDate: String? = nil, by actor: Actor) throws -> Issue {
-        let title = try Store.nonEmpty(title, "Issuen otsikko")
+        let title = try Store.nonEmpty(title, "Issue title")
         return try write { db in
             let area = try Store.fetchArea(db, id: areaId)
             try Store.validateRelations(db, areaId: areaId, issueId: nil, projectId: projectId,
@@ -26,7 +26,7 @@ extension Store {
             guard let number: Int = try db.query(
                 "UPDATE areas SET issueCounter = issueCounter + 1 WHERE id = ? RETURNING issueCounter AS n",
                 [.text(areaId)]).first?["n"]
-            else { throw StoreError.notFound("Aluetta \(areaId) ei löydy") }
+            else { throw StoreError.notFound("Area \(areaId) not found") }
             let id = Store.newID(), now = Store.now()
             try db.execute("""
                 INSERT INTO issues (id, areaId, number, title, description, status, priority, projectId, cycleId,
@@ -36,14 +36,14 @@ extension Store {
                       .int(priority.rawValue), .text(projectId), .text(cycleId), .text(parentId), .text(dueDate),
                       .text(now), .text(now), .text(status == .done ? now : nil)])
             try Store.setLabels(db, issueId: id, labelIds: labelIds)
-            try db.logActivity(actor, "issue", id, "loi issuen \(area.key)-\(number): \(title)")
+            try db.logActivity(actor, "issue", id, "created issue \(area.key)-\(number): \(title)")
             return try Store.fetchIssue(db, id: id)
         }
     }
 
     @discardableResult
     public func updateIssue(_ id: String, patch: IssuePatch, by actor: Actor) throws -> Issue {
-        let newTitle = try patch.title.map { try Store.nonEmpty($0, "Issuen otsikko") }
+        let newTitle = try patch.title.map { try Store.nonEmpty($0, "Issue title") }
         return try write { db in
             var issue = try Store.fetchIssue(db, id: id)
             // Validoidaan vain muuttuvat viittaukset: jo olemassa oleva (vaikka arkistoitu) projekti
@@ -56,25 +56,25 @@ extension Store {
             var changes: [String] = []
             let now = Store.now()
             if let newTitle, newTitle != issue.title {
-                changes.append("otsikko: \(newTitle)")
+                changes.append("title: \(newTitle)")
                 issue.title = newTitle
             }
             if let description = patch.description, description != issue.description {
-                changes.append("kuvaus muutettu")
+                changes.append("description changed")
                 issue.description = description
             }
             if let status = patch.status, status != issue.status {
-                changes.append("tila: \(issue.status.title) → \(status.title)")
+                changes.append("status: \(issue.status.title) → \(status.title)")
                 issue.status = status
                 issue.completedAt = status == .done ? now : nil
             }
             if let priority = patch.priority, priority != issue.priority {
-                changes.append("prioriteetti: \(issue.priority.title) → \(priority.title)")
+                changes.append("priority: \(issue.priority.title) → \(priority.title)")
                 issue.priority = priority
             }
             if let projectId = patch.projectId, projectId != issue.projectId {
                 let name = try projectId.map { try Store.fetchProject(db, id: $0).name } ?? "–"
-                changes.append("projekti: \(name)")
+                changes.append("project: \(name)")
                 issue.projectId = projectId
             }
             if let cycleId = patch.cycleId, cycleId != issue.cycleId {
@@ -86,20 +86,20 @@ extension Store {
             }
             if let parentId = patch.parentId, parentId != issue.parentId {
                 let parent = try parentId.map { try Store.fetchIssue(db, id: $0).identifier } ?? "–"
-                changes.append("yläissue: \(parent)")
+                changes.append("parent: \(parent)")
                 issue.parentId = parentId
             }
             if let labelIds = patch.labelIds, labelIds.sorted() != issue.labelIds {
-                changes.append("labelit muutettu")
+                changes.append("labels changed")
                 issue.labelIds = labelIds.sorted()
                 try Store.setLabels(db, issueId: id, labelIds: labelIds)
             }
             if let dueDate = patch.dueDate, dueDate != issue.dueDate {
-                changes.append("eräpäivä: \(issue.dueDate ?? "–") → \(dueDate ?? "–")")
+                changes.append("due date: \(issue.dueDate ?? "–") → \(dueDate ?? "–")")
                 issue.dueDate = dueDate
             }
             if let order = patch.sortOrder, order != issue.sortOrder {
-                changes.append("järjestys")
+                changes.append("order")
                 issue.sortOrder = order
             }
             guard !changes.isEmpty else { return issue }
@@ -121,7 +121,7 @@ extension Store {
     /// vain, kun `includeArchived` on tosi.
     public func issue(identifier: String, includeArchived: Bool = false) throws -> Issue {
         let normalized = identifier.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let notFound = StoreError.notFound("Issueta \(normalized) ei löydy")
+        let notFound = StoreError.notFound("Issue \(normalized) not found")
         guard let dash = normalized.lastIndex(of: "-"),
               let number = Int(normalized[normalized.index(after: dash)...]) else { throw notFound }
         let key = String(normalized[..<dash])
@@ -156,7 +156,7 @@ extension Store {
             let now = Store.now()
             try db.execute("UPDATE issues SET archivedAt = ?, updatedAt = ? WHERE id = ?",
                            [.text(now), .text(now), .text(id)])
-            try db.logActivity(actor, "issue", id, "arkistoi issuen \(issue.identifier)")
+            try db.logActivity(actor, "issue", id, "archived issue \(issue.identifier)")
         }
     }
 
@@ -164,7 +164,7 @@ extension Store {
 
     static func fetchIssue(_ db: Connection, id: String) throws -> Issue {
         guard let row = try db.query(issueSelect + " WHERE i.id = ?", [.text(id)]).first else {
-            throw StoreError.notFound("Issueta \(id) ei löydy")
+            throw StoreError.notFound("Issue \(id) not found")
         }
         return Issue(row: row)
     }
@@ -183,35 +183,35 @@ extension Store {
         if let projectId {
             let project = try fetchProject(db, id: projectId)
             guard project.archivedAt == nil else {
-                throw StoreError.invalid("Projekti \(project.name) on arkistoitu")
+                throw StoreError.invalid("Project \(project.name) is archived")
             }
             guard project.areaId == areaId else {
-                throw StoreError.invalid("Projekti \(project.name) kuuluu eri alueeseen kuin issue")
+                throw StoreError.invalid("Project \(project.name) belongs to a different area than the issue")
             }
         }
         if let cycleId, try db.query("SELECT 1 AS x FROM cycles WHERE id = ?", [.text(cycleId)]).isEmpty {
-            throw StoreError.notFound("Cycleä \(cycleId) ei löydy")
+            throw StoreError.notFound("Cycle \(cycleId) not found")
         }
         if let parentId {
-            guard parentId != issueId else { throw StoreError.invalid("Issue ei voi olla oma yläissuensa") }
+            guard parentId != issueId else { throw StoreError.invalid("An issue can’t be its own parent") }
             let parent = try fetchIssue(db, id: parentId)
             guard parent.archivedAt == nil else {
-                throw StoreError.invalid("Yläissue \(parent.identifier) on arkistoitu")
+                throw StoreError.invalid("Parent issue \(parent.identifier) is archived")
             }
             guard parent.areaId == areaId else {
-                throw StoreError.invalid("Yläissue \(parent.identifier) kuuluu eri alueeseen")
+                throw StoreError.invalid("Parent issue \(parent.identifier) belongs to a different area")
             }
             // Estä kehä: yläissuen esivanhemmissa ei saa olla tätä issueta.
             if let issueId {
                 var cursor = parent.parentId
                 while let current = cursor {
-                    if current == issueId { throw StoreError.invalid("Yläissue loisi kehän") }
+                    if current == issueId { throw StoreError.invalid("That parent would create a cycle") }
                     cursor = try db.query("SELECT parentId FROM issues WHERE id = ?", [.text(current)]).first?["parentId"]
                 }
             }
         }
         for labelId in labelIds where try db.query("SELECT 1 AS x FROM labels WHERE id = ?", [.text(labelId)]).isEmpty {
-            throw StoreError.notFound("Labelia \(labelId) ei löydy")
+            throw StoreError.notFound("Label \(labelId) not found")
         }
     }
 }

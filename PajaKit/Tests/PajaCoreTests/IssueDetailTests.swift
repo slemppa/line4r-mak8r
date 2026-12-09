@@ -75,9 +75,9 @@ import Testing
             let item = try #require(items.first { $0.summary.hasPrefix(prefix) })
             return try store.activityTarget(item)
         }
-        #expect(try target("loi issuen") == .issue(issue.id))
-        #expect(try target("kommentoi SISU") == .issue(issue.id))
-        #expect(try target("kommentoi projektia") == .project(project.id))
+        #expect(try target("created issue") == .issue(issue.id))
+        #expect(try target("commented on SISU") == .issue(issue.id))
+        #expect(try target("commented on project") == .project(project.id))
         #expect(items.contains { (try? store.activityTarget($0)) == .project(project.id) && $0.entityType == "project" })
     }
 }

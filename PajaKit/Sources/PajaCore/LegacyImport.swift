@@ -50,7 +50,7 @@ public enum LegacyImport {
         }
         let data = try Data(contentsOf: URL(fileURLWithPath: jsonPath))
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw StoreError.invalid("data.json ei ole JSON-objekti: \(jsonPath)")
+            throw StoreError.invalid("data.json is not a JSON object: \(jsonPath)")
         }
 
         return try store.write { db in
@@ -128,7 +128,7 @@ public enum LegacyImport {
                     INSERT INTO issues (id, areaId, number, title, description, status, priority, dueDate,
                                         sortOrder, createdAt, updatedAt, completedAt)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, [.text(id), .text(areaId), .int(number), .text(nonEmpty(string(i["title"])) ?? "(nimetön)"),
+                    """, [.text(id), .text(areaId), .int(number), .text(nonEmpty(string(i["title"])) ?? "(untitled)"),
                           .text(string(i["description"]) ?? ""), .text(status.rawValue), .int(priority.rawValue),
                           .text(string(i["dueDate"])), .int(int(i["order"]) ?? index), .text(createdAt),
                           .text(string(i["updatedAt"]) ?? createdAt), .text(completedAt)])
@@ -187,7 +187,7 @@ public enum LegacyImport {
                 try db.execute("""
                     INSERT INTO activity (id, actor, entityType, entityId, summary, createdAt, readAt)
                     VALUES (?, 'sami', 'issue', ?, ?, ?, ?)
-                    """, [.text(id), .text(issueId), .text(nonEmpty(string(a["text"])) ?? "muutos"),
+                    """, [.text(id), .text(issueId), .text(nonEmpty(string(a["text"])) ?? "change"),
                           .text(createdAt), .text(now)])
                 report.activity += 1
             }

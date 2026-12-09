@@ -11,7 +11,7 @@ let store: Store
 do {
     store = try Store(path: path, notificationName: notificationName)
 } catch {
-    FileHandle.standardError.write(Data("paja-mcp: tietokannan \(path) avaus epäonnistui: \(error)\n".utf8))
+    FileHandle.standardError.write(Data("paja-mcp: couldn’t open database \(path): \(error)\n".utf8))
     exit(1)
 }
 

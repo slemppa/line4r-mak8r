@@ -22,7 +22,7 @@ extension Store {
         try read { db in
             let project = try Store.fetchProject(db, id: id)
             guard let areaRow = try db.query("SELECT * FROM areas WHERE id = ?", [.text(project.areaId)]).first else {
-                throw StoreError.notFound("Projektin \(project.name) aluetta ei löydy")
+                throw StoreError.notFound("Area of project \(project.name) not found")
             }
             let statuses = IssueTab.all.statuses
             let nodes = try Store.issueNodes(db, areaId: project.areaId, statuses: statuses)

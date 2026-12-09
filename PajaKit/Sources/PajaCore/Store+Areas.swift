@@ -6,7 +6,7 @@ extension Store {
     public func createArea(name: String, key: String, color: String = "", icon: String = "",
                            by actor: Actor) throws -> Area {
         let key = try Store.validatedAreaKey(key)
-        let name = try Store.nonEmpty(name, "Alueen nimi")
+        let name = try Store.nonEmpty(name, "Area name")
         return try write { db in
             try Store.ensureKeyFree(db, key, except: nil)
             let id = Store.newID(), now = Store.now()
@@ -15,7 +15,7 @@ extension Store {
                 INSERT INTO areas (id, key, name, color, icon, sortOrder, issueCounter, createdAt, updatedAt)
                 VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
                 """, [.text(id), .text(key), .text(name), .text(color), .text(icon), .int(order), .text(now), .text(now)])
-            try db.logActivity(actor, "area", id, "loi alueen \(key): \(name)")
+            try db.logActivity(actor, "area", id, "created area \(key): \(name)")
             return try Store.fetchArea(db, id: id)
         }
     }
@@ -25,21 +25,21 @@ extension Store {
     public func updateArea(_ id: String, name: String? = nil, key: String? = nil, color: String? = nil,
                            icon: String? = nil, by actor: Actor) throws -> Area {
         let newKey = try key.map(Store.validatedAreaKey)
-        let newName = try name.map { try Store.nonEmpty($0, "Alueen nimi") }
+        let newName = try name.map { try Store.nonEmpty($0, "Area name") }
         return try write { db in
             var area = try Store.fetchArea(db, id: id)
             var changes: [String] = []
             if let newKey, newKey != area.key {
                 try Store.ensureKeyFree(db, newKey, except: id)
-                changes.append("tunnus: \(area.key) → \(newKey)")
+                changes.append("key: \(area.key) → \(newKey)")
                 area.key = newKey
             }
             if let newName, newName != area.name {
-                changes.append("nimi: \(area.name) → \(newName)")
+                changes.append("name: \(area.name) → \(newName)")
                 area.name = newName
             }
-            if let color, color != area.color { changes.append("väri"); area.color = color }
-            if let icon, icon != area.icon { changes.append("ikoni: \(icon)"); area.icon = icon }
+            if let color, color != area.color { changes.append("color"); area.color = color }
+            if let icon, icon != area.icon { changes.append("icon: \(icon)"); area.icon = icon }
             guard !changes.isEmpty else { return area }
             area.updatedAt = Store.now()
             try db.execute("UPDATE areas SET key = ?, name = ?, color = ?, icon = ?, updatedAt = ? WHERE id = ?",
@@ -66,7 +66,7 @@ extension Store {
     public func area(key: String) throws -> Area {
         try read { db in
             guard let row = try db.query("SELECT * FROM areas WHERE key = ?", [.text(key.uppercased())]).first else {
-                throw StoreError.notFound("Aluetta \(key.uppercased()) ei löydy")
+                throw StoreError.notFound("Area \(key.uppercased()) not found")
             }
             return Area(row: row)
         }
@@ -76,7 +76,7 @@ extension Store {
 
     static func fetchArea(_ db: Connection, id: String) throws -> Area {
         guard let row = try db.query("SELECT * FROM areas WHERE id = ?", [.text(id)]).first else {
-            throw StoreError.notFound("Aluetta \(id) ei löydy")
+            throw StoreError.notFound("Area \(id) not found")
         }
         return Area(row: row)
     }
@@ -84,7 +84,7 @@ extension Store {
     static func validatedAreaKey(_ raw: String) throws -> String {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard key.wholeMatch(of: /[A-Z][A-Z0-9]{1,4}/) != nil else {
-            throw StoreError.invalid("Alueen tunnuksen pitää olla 2–5 merkkiä (A–Z, 0–9) ja alkaa kirjaimella: \(raw)")
+            throw StoreError.invalid("Area key must be 2–5 characters (A–Z, 0–9) and start with a letter: \(raw)")
         }
         return key
     }
@@ -92,13 +92,13 @@ extension Store {
     static func ensureKeyFree(_ db: Connection, _ key: String, except id: String?) throws {
         let rows = try db.query("SELECT id FROM areas WHERE key = ?", [.text(key)])
         if rows.contains(where: { ($0["id"] as String?) != id }) {
-            throw StoreError.invalid("Alue tunnuksella \(key) on jo olemassa")
+            throw StoreError.invalid("An area with key \(key) already exists")
         }
     }
 
     static func nonEmpty(_ value: String, _ what: String) throws -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw StoreError.invalid("\(what) ei voi olla tyhjä") }
+        guard !trimmed.isEmpty else { throw StoreError.invalid("\(what) can’t be empty") }
         return trimmed
     }
 }

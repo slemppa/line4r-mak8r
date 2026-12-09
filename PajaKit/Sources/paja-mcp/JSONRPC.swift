@@ -139,7 +139,7 @@ struct MCPServer: Sendable {
         guard case .object = message, let method = message["method"]?.stringValue else {
             // Vastaus- tai roskaviesti: jos id on mukana, kerro virheestä.
             guard let id = message["id"], !id.isNull else { return nil }
-            return Self.error(id: id, code: -32600, message: "Virheellinen pyyntö")
+            return Self.error(id: id, code: -32600, message: "Invalid request")
         }
         guard let id = message["id"], !id.isNull else { return nil } // ilmoitus
         let params = message["params"] ?? .object([:])
@@ -162,7 +162,7 @@ struct MCPServer: Sendable {
             return Self.result(id: id, ["tools": .array(list)])
         case "tools/call":
             guard let name = params["name"]?.stringValue else {
-                return Self.error(id: id, code: -32602, message: "Työkalun nimi puuttuu")
+                return Self.error(id: id, code: -32602, message: "Tool name missing")
             }
             let arguments = params["arguments"] ?? .object([:])
             do {
@@ -173,7 +173,7 @@ struct MCPServer: Sendable {
                 return Self.result(id: id, ["content": [["type": "text", "text": .string(text)]], "isError": true])
             }
         default:
-            return Self.error(id: id, code: -32601, message: "Tuntematon metodi: \(method)")
+            return Self.error(id: id, code: -32601, message: "Unknown method: \(method)")
         }
     }
 
@@ -182,7 +182,7 @@ struct MCPServer: Sendable {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         guard let message = try? JSONValue.parse(Data(trimmed.utf8)) else {
-            return Self.error(id: .null, code: -32700, message: "JSON-jäsennys epäonnistui").serialized
+            return Self.error(id: .null, code: -32700, message: "JSON parse error").serialized
         }
         return handle(message)?.serialized
     }

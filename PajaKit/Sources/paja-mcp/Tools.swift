@@ -21,7 +21,7 @@ struct ToolRegistry: Sendable {
 
     func call(_ name: String, _ arguments: JSONValue) throws -> String {
         guard case .object(let values) = arguments.isNull ? .object([:]) : arguments else {
-            throw StoreError.invalid("Työkalun \(name) parametrien pitää olla JSON-objekti")
+            throw StoreError.invalid("Arguments of tool \(name) must be a JSON object")
         }
         let args = Args(values: values)
         let result: JSONValue = switch name {
@@ -45,7 +45,7 @@ struct ToolRegistry: Sendable {
         case "list_cycles": try listCycles()
         case "create_cycle": try createCycle(args)
         case "search": try search(args)
-        default: throw StoreError.invalid("Tuntematon työkalu: \(name)")
+        default: throw StoreError.invalid("Unknown tool: \(name)")
         }
         return result.serialized
     }
@@ -184,7 +184,7 @@ struct ToolRegistry: Sendable {
 
     private func saveBrief(_ args: Args) throws -> JSONValue {
         let project = try resolveProject(try args.required("project"), area: try args.string("area").map(resolveArea))
-        guard let markdown = args.string("markdown") else { throw StoreError.invalid("Parametri markdown puuttuu") }
+        guard let markdown = args.string("markdown") else { throw StoreError.invalid("Parameter markdown is missing") }
         try store.saveBrief(projectId: project.id, markdown: markdown, by: .claude)
         let readiness = Brief.readiness(markdown)
         return obj(["project": .string(project.name), "readiness": .string("\(readiness.filled)/\(readiness.total)")])
@@ -287,14 +287,14 @@ struct ToolRegistry: Sendable {
     private func addComment(_ args: Args) throws -> JSONValue {
         let kind: CommentKind = try args.string("kind").map { raw in
             guard let kind = CommentKind(rawValue: raw.lowercased()) else {
-                throw StoreError.invalid("Tuntematon kommentin laji: \(raw) (sallitut: note, decision, progress)")
+                throw StoreError.invalid("Unknown comment kind: \(raw) (allowed: note, decision, progress)")
             }
             return kind
         } ?? .note
         let body = try args.required("body")
         let issueRef = args.string("issue"), projectRef = args.string("project")
         guard (issueRef == nil) != (projectRef == nil) else {
-            throw StoreError.invalid("Anna joko issue tai project, ei molempia eikä kumpaakaan")
+            throw StoreError.invalid("Give either issue or project, not both or neither")
         }
         let comment: Comment
         if let issueRef {
@@ -366,11 +366,11 @@ struct ToolRegistry: Sendable {
         }
         let matches = try store.projects(areaId: area?.id).filter { Self.same($0.name, trimmed) }
         guard let first = matches.first else {
-            let scope = area.map { " alueelta \($0.key)" } ?? ""
-            throw StoreError.notFound("Projektia \(trimmed)\(scope) ei löydy")
+            let scope = area.map { " in area \($0.key)" } ?? ""
+            throw StoreError.notFound("Project \(trimmed)\(scope) not found")
         }
         guard matches.count == 1 else {
-            throw StoreError.invalid("Nimellä \(trimmed) löytyy useita projekteja; anna myös area tai projektin id")
+            throw StoreError.invalid("Several projects are named \(trimmed); also give area or the project id")
         }
         return first
     }
@@ -378,7 +378,7 @@ struct ToolRegistry: Sendable {
     private func resolveCycle(_ ref: String) throws -> Cycle {
         let trimmed = ref.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let cycle = try store.cycles().first(where: { $0.id == trimmed || Self.same($0.name, trimmed) }) else {
-            throw StoreError.notFound("Cycleä \(trimmed) ei löydy")
+            throw StoreError.notFound("Cycle \(trimmed) not found")
         }
         return cycle
     }
@@ -388,7 +388,7 @@ struct ToolRegistry: Sendable {
         return try refs.map { ref in
             let trimmed = ref.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let label = labels.first(where: { $0.id == trimmed || Self.same($0.name, trimmed) }) else {
-                throw StoreError.notFound("Labelia \(trimmed) ei löydy")
+                throw StoreError.notFound("Label \(trimmed) not found")
             }
             return label.id
         }
@@ -419,7 +419,7 @@ struct ToolRegistry: Sendable {
     private func parseIssueStatus(_ raw: String) throws -> IssueStatus {
         guard let status = IssueStatus.allCases.first(where: { Self.normalized($0.rawValue) == Self.normalized(raw) })
         else {
-            throw StoreError.invalid("Tuntematon issuen tila: \(raw) (sallitut: "
+            throw StoreError.invalid("Unknown issue status: \(raw) (allowed: "
                 + IssueStatus.allCases.map(\.rawValue).joined(separator: ", ") + ")")
         }
         return status
@@ -428,7 +428,7 @@ struct ToolRegistry: Sendable {
     private func parseProjectStatus(_ raw: String) throws -> ProjectStatus {
         guard let status = ProjectStatus.allCases.first(where: { Self.normalized($0.rawValue) == Self.normalized(raw) })
         else {
-            throw StoreError.invalid("Tuntematon projektin tila: \(raw) (sallitut: "
+            throw StoreError.invalid("Unknown project status: \(raw) (allowed: "
                 + ProjectStatus.allCases.map(\.rawValue).joined(separator: ", ") + ")")
         }
         return status
@@ -439,14 +439,14 @@ struct ToolRegistry: Sendable {
         let names: [String: Priority] = ["none": .none, "ei": .none, "urgent": .urgent, "high": .high,
                                          "medium": .medium, "low": .low]
         if let raw = value.stringValue, let priority = names[raw.lowercased()] { return priority }
-        throw StoreError.invalid("Tuntematon prioriteetti: \(value.serialized) (0 = ei, 1 = urgent, 2 = high, "
+        throw StoreError.invalid("Unknown priority: \(value.serialized) (0 = none, 1 = urgent, 2 = high, "
             + "3 = medium, 4 = low)")
     }
 
     private func validatedDay(_ raw: String) throws -> String {
         let day = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard day.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else {
-            throw StoreError.invalid("Päivämäärän pitää olla muotoa YYYY-MM-DD: \(raw)")
+            throw StoreError.invalid("Date must be in the form YYYY-MM-DD: \(raw)")
         }
         return day
     }
@@ -498,7 +498,7 @@ private struct Args {
 
     func required(_ key: String) throws -> String {
         guard let value = string(key), !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw StoreError.invalid("Parametri \(key) puuttuu")
+            throw StoreError.invalid("Parameter \(key) is missing")
         }
         return value
     }
@@ -526,10 +526,10 @@ private struct Args {
         case .string(let s)?: return [s]
         case .array(let items)?:
             return try items.map {
-                guard let s = $0.stringValue else { throw StoreError.invalid("Parametrin \(key) pitää olla tekstilista") }
+                guard let s = $0.stringValue else { throw StoreError.invalid("Parameter \(key) must be a list of strings") }
                 return s
             }
-        default: throw StoreError.invalid("Parametrin \(key) pitää olla tekstilista")
+        default: throw StoreError.invalid("Parameter \(key) must be a list of strings")
         }
     }
 }
