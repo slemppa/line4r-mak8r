@@ -39,6 +39,15 @@ trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP_SRC" "$STAGE/Paja.app"
 APP="$STAGE/Paja.app"
 
+# Sovellus on universal (arm64 + x86_64), mutta build-native.sh kääntää MCP:n vain koneen
+# arkkitehtuurille. Julkaisuun MCP:kin universaalina, jotta se toimii myös Intel-Maceilla.
+echo "==> swift build (MCP, universal)"
+swift build -c release --package-path "$ROOT/PajaKit" --arch arm64 --arch x86_64 --product paja-mcp
+MCP_UNIVERSAL="$(swift build -c release --package-path "$ROOT/PajaKit" --arch arm64 --arch x86_64 --show-bin-path)/paja-mcp"
+cp "$MCP_UNIVERSAL" "$APP/Contents/MacOS/paja-mcp"
+lipo -archs "$APP/Contents/MacOS/Paja" "$APP/Contents/MacOS/paja-mcp" 2>/dev/null ||
+    for f in Paja paja-mcp; do echo "  $f: $(lipo -archs "$APP/Contents/MacOS/$f")"; done
+
 # --- Allekirjoitus ---------------------------------------------------------
 IDENTITY="${PAJA_SIGN_IDENTITY:-}"
 if [[ -z "$IDENTITY" ]]; then
@@ -66,7 +75,8 @@ mv "$APP" "$SRC/Paja.app"
 ln -s /Applications "$SRC/Applications"
 rm -f "$DMG"
 echo "==> DMG"
-hdiutil create -quiet -volname "Paja" -srcfolder "$SRC" -fs HFS+ -format UDZO -ov "$DMG"
+# APFS säilyttää tiedostonimien Unicode-muodon (HFS+ muuttaa esim. LÄHDE.txt:n NFD:ksi ja rikkoo sinetin).
+hdiutil create -quiet -volname "Paja" -srcfolder "$SRC" -fs APFS -format UDZO -ov "$DMG"
 if [[ -n "$IDENTITY" ]]; then
     codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 fi
