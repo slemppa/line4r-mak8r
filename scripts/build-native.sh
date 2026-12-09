@@ -51,8 +51,17 @@ if [[ -n "$MCP_BIN" ]]; then
 else
     echo "VAROITUS: MCP-binääriä ei löytynyt, kopiointi ohitetaan." >&2
 fi
-# Ad hoc -allekirjoitus uudelleen, koska paketin sisältö muuttui.
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1
+# Allekirjoitus uudelleen, koska paketin sisältö muuttui. Oletus on ad hoc; PAJA_SIGN_IDENTITY
+# (esim. "Apple Development: nimi (TEAMID)", ks. security find-identity -v -p codesigning) käyttää
+# omaa identiteettiä, jolloin allekirjoitus pysyy samana rakennuskerrasta toiseen.
+SIGN_IDENTITY="${PAJA_SIGN_IDENTITY:--}"
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    codesign --force --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/paja-mcp" 2>/dev/null || true
+    codesign --force --sign "$SIGN_IDENTITY" "$APP"
+    echo "Allekirjoitettu: $SIGN_IDENTITY"
+else
+    codesign --force --deep --sign - "$APP" >/dev/null 2>&1
+fi
 
 # LaunchServices muistaa bundlen ikonin rekisteröintihetkeltä. Saman bundle id:n vanhat
 # rekisteröinnit (myös poistetut väliaikaiskansiot) voivat näyttää Dockissa ikonittoman version,
