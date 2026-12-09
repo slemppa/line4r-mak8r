@@ -126,7 +126,7 @@ private struct InboxRow: View {
                     .frame(width: 16)
                 AuthorBadge(author: item.actor)
                     .font(Theme.smallFont.weight(.medium))
-                Text(item.summary)
+                Text(item.displaySummary)
                     .font(Theme.rowFont)
                     .fontWeight(isUnread ? .medium : .regular)
                     .lineLimit(1)
@@ -142,7 +142,7 @@ private struct InboxRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.row)
-        .help(item.summary)
+        .help(item.displaySummary)
     }
 
     private var symbol: String {
