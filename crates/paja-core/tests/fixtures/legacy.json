@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "f76d12234cfc7450",
+      "key": "IHM",
+      "name": "Ihmi",
+      "icon": "🧠",
+      "color": "#8b5cf6",
+      "description": "",
+      "status": "active",
+      "order": 0,
+      "issueCounter": 1,
+      "targetDate": null,
+      "createdAt": "2026-11-09T06:54:31.059Z",
+      "updatedAt": "2026-11-09T06:54:31.059Z"
+    },
+    {
+      "id": "9edd905ebaa42d27",
+      "key": "ARK",
+      "name": "Arkimatka",
+      "icon": "🧭",
+      "color": "#10b981",
+      "description": "",
+      "status": "active",
+      "order": 1,
+      "issueCounter": 0,
+      "targetDate": null,
+      "createdAt": "2026-11-09T06:54:31.059Z",
+      "updatedAt": "2026-11-09T06:54:31.059Z"
+    },
+    {
+      "id": "332d244b2451571e",
+      "key": "SISU",
+      "name": "Sisu the Hedgehog",
+      "icon": "🦔",
+      "color": "#f59e0b",
+      "description": "",
+      "status": "active",
+      "order": 2,
+      "issueCounter": 0,
+      "targetDate": null,
+      "createdAt": "2026-11-09T06:54:31.059Z",
+      "updatedAt": "2026-11-09T06:54:31.059Z"
+    },
+    {
+      "id": "d87ca823d46708cf",
+      "key": "YT",
+      "name": "YouTube",
+      "icon": "▶️",
+      "color": "#ef4444",
+      "description": "",
+      "status": "active",
+      "order": 3,
+      "issueCounter": 0,
+      "targetDate": null,
+      "createdAt": "2026-11-09T06:54:31.059Z",
+      "updatedAt": "2026-11-09T06:54:31.059Z"
+    }
+  ],
+  "labels": [
+    {
+      "id": "feea52faf734b36b",
+      "name": "Bugi",
+      "color": "#ef4444"
+    },
+    {
+      "id": "73c69191e4b6afc2",
+      "name": "Ominaisuus",
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "73781c3d85c46a23",
+      "name": "Idea",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "7d0bba982e8118ec",
+      "name": "Sisältö",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "7b942b225b105a0f",
+      "name": "Design",
+      "color": "#ec4899"
+    },
+    {
+      "id": "01d15dd0aba635e3",
+      "name": "Markkinointi",
+      "color": "#10b981"
+    }
+  ],
+  "issues": [
+    {
+      "id": "0e032116953a3bc7",
+      "projectId": "f76d12234cfc7450",
+      "number": 1,
+      "title": "Tervetuloa Line4riin 👋",
+      "description": "## Pikanäppäimet\n\n- `C` – uusi issue\n- `⌘K` – komentopaletti (haku ja toiminnot)\n- `/` – suodata näkymää\n- `J` / `K` – liiku listassa, `Enter` avaa\n- `V` – vaihda lista ↔ taulu\n- `S` / `P` / `L` – vaihda avoimen issuen tila / prioriteetti / tunnisteet\n- `Esc` – sulje\n\n## Vinkit\n\n- [x] Projektit löytyvät sivupalkista\n- [ ] Raahaa kortteja taulunäkymässä tilasta toiseen\n- [ ] Kirjoita projektin muistiinpanot **Dokumentit**-välilehdelle\n- [ ] Varmuuskopio: Asetukset → Vie JSON",
+      "status": "todo",
+      "priority": 3,
+      "labelIds": [
+        "73781c3d85c46a23"
+      ],
+      "dueDate": null,
+      "estimate": null,
+      "parentId": null,
+      "order": 0,
+      "createdAt": "2026-11-09T06:54:31.060Z",
+      "updatedAt": "2026-11-09T06:54:31.060Z",
+      "completedAt": null
+    }
+  ],
+  "comments": [
+    {
+      "id": "c0ffee0000000001",
+      "issueId": "0e032116953a3bc7",
+      "body": "Ensimmäinen kommentti 🦔",
+      "createdAt": "2026-11-09T07:00:00.000Z"
+    }
+  ],
+  "activity": [
+    {
+      "id": "a6c13a31b8f573f0",
+      "issueId": "0e032116953a3bc7",
+      "text": "loi issuen",
+      "createdAt": "2026-11-09T06:54:31.060Z"
+    }
+  ],
+  "docs": [
+    {
+      "id": "d0c0000000000001",
+      "projectId": "f76d12234cfc7450",
+      "title": "Muistiinpanot",
+      "body": "# Ihmi\n\nPääsiäinen-idea.",
+      "createdAt": "2026-11-09T07:01:00.000Z",
+      "updatedAt": "2026-11-09T07:02:00.000Z"
+    }
+  ]
+}

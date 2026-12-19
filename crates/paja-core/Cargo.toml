@@ -1,0 +1,21 @@
+[package]
+name = "paja-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pajan tietokanta, mallit ja kyselyt"
+
+[dependencies]
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_repr.workspace = true
+chrono.workspace = true
+dirs.workspace = true
+rand.workspace = true
+regex.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
