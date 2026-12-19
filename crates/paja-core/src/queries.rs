@@ -582,3 +582,63 @@ impl Store {
         })
     }
 }
+
+// MARK: - Cyclet
+
+/// Cycle-näkymän osio: cyclen issuet tilan mukaan ryhmiteltynä ja eteneminen.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CycleSection {
+    pub cycle: Cycle,
+    pub is_current: bool,
+    pub groups: Vec<IssueGroup>,
+    /// Valmiit issuet.
+    pub done: i64,
+    /// Issuet ilman peruttuja.
+    pub total: i64,
+}
+
+impl Store {
+    /// Nykyinen ja tulevat cyclet. Alaissue, jonka yläissue ei ole samassa cyclessä, näkyy
+    /// ylimmällä tasolla.
+    pub fn cycle_sections(&self) -> Result<Vec<CycleSection>> {
+        let today = crate::store::day_string(crate::store::today());
+        let current = self.current_cycle()?.map(|c| c.id);
+        self.read(|db| {
+            let cycles: Vec<Cycle> = crate::misc::all_cycles(db)?
+                .into_iter()
+                .filter(|c| c.ends_on >= today)
+                .collect();
+            if cycles.is_empty() {
+                return Ok(Vec::new());
+            }
+            let statuses = IssueTab::All.statuses();
+            let nodes = issue_nodes(db, None, statuses, None)?;
+            Ok(cycles
+                .into_iter()
+                .map(|cycle| {
+                    let picked: Vec<IssueNode> = nodes
+                        .iter()
+                        .filter(|n| n.issue.cycle_id.as_deref() == Some(cycle.id.as_str()))
+                        .cloned()
+                        .collect();
+                    let done = picked
+                        .iter()
+                        .filter(|n| n.issue.status == IssueStatus::Done)
+                        .count() as i64;
+                    let total = picked
+                        .iter()
+                        .filter(|n| n.issue.status != IssueStatus::Canceled)
+                        .count() as i64;
+                    CycleSection {
+                        is_current: current.as_deref() == Some(cycle.id.as_str()),
+                        groups: tree(picked, statuses),
+                        cycle,
+                        done,
+                        total,
+                    }
+                })
+                .collect())
+        })
+    }
+}

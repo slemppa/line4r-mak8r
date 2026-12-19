@@ -25,8 +25,8 @@ pub use details::{ActivityTarget, IssueDetail, ProjectDetail};
 pub use legacy_import::{ImportReport, LegacyImport};
 pub use models::*;
 pub use queries::{
-    ActivityItem, AreaOverview, IssueGroup, IssueNode, IssueTab, ProjectRow, Readiness, SearchHit,
-    SearchKind, ShapingRow, SidebarSnapshot,
+    ActivityItem, AreaOverview, CycleSection, IssueGroup, IssueNode, IssueTab, ProjectRow,
+    Readiness, SearchHit, SearchKind, ShapingRow, SidebarSnapshot,
 };
 pub use store::{new_id, now_iso, Store};
 pub use text::{fold, same_text};

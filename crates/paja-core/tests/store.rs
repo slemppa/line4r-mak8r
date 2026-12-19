@@ -651,3 +651,30 @@ fn models_serialize_in_camel_case() {
     assert_eq!(json["identifier"], "SISU-1");
     assert!(json.get("areaKey").is_some());
 }
+
+#[test]
+fn cycle_sections_group_issues() {
+    let (_d, store) = temp_store();
+    let area = sisu(&store);
+    let today = chrono::Local::now().date_naive();
+    let fmt = |d: chrono::NaiveDate| d.format("%Y-%m-%d").to_string();
+    let current = store
+        .create_cycle(
+            "Now",
+            &fmt(today - chrono::Days::new(1)),
+            &fmt(today + chrono::Days::new(5)),
+            Actor::Sami,
+        )
+        .unwrap();
+    store
+        .create_cycle("Old", "2000-01-01", "2000-01-02", Actor::Sami)
+        .unwrap();
+    let mut new = new_issue(&area, "In cycle");
+    new.cycle_id = Some(current.id.clone());
+    new.status = Some(IssueStatus::Done);
+    store.create_issue(&new, Actor::Sami).unwrap();
+    let sections = store.cycle_sections().unwrap();
+    assert_eq!(sections.len(), 1);
+    assert!(sections[0].is_current);
+    assert_eq!((sections[0].done, sections[0].total), (1, 1));
+}
