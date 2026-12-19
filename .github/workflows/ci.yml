@@ -89,6 +89,12 @@ jobs:
       - name: Build installers
         working-directory: desktop
         run: npx tauri build --target ${{ matrix.target }}
+      - name: Verify macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach target/${{ matrix.target }}/release/bundle/dmg/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/paja"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/paja/Paja.app"
+          hdiutil detach "$RUNNER_TEMP/paja"
       - uses: actions/upload-artifact@v4
         with:
           name: paja-${{ matrix.target }}

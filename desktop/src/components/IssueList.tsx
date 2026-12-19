@@ -314,7 +314,7 @@ function IssueRow({
           </span>
         ))}
         {node.projectName && (
-          <span className="inline-flex h-[20px] max-w-[160px] items-center truncate rounded-full px-2 text-[11.5px] text-muted shadow-[0_0_0_1px_var(--line)]">
+          <span className="block h-[20px] max-w-[160px] truncate leading-[20px] rounded-full px-2 text-[11.5px] text-muted shadow-[0_0_0_1px_var(--line)]">
             {node.projectName}
           </span>
         )}

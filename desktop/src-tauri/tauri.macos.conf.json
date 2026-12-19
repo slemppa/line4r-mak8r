@@ -13,7 +13,7 @@
         "visible": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
-        "trafficLightPosition": { "x": 18, "y": 24 },
+        "trafficLightPosition": { "x": 18, "y": 28 },
         "windowEffects": { "effects": ["sidebar"], "state": "followsWindowActiveState" }
       }
     ]

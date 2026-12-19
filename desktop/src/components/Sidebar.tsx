@@ -105,7 +105,7 @@ export function Sidebar() {
   return (
     <aside className="drag-region flex h-full w-[244px] shrink-0 flex-col px-2.5 pb-2.5">
       {/* Macin liikennevaloille tilaa; Windowsissa oma otsikkopalkki. */}
-      <div className={clsx("flex shrink-0 items-center gap-1", isTauri && isMac ? "h-[52px] pl-[72px]" : "h-[48px] pl-1.5")}>
+      <div className={clsx("flex shrink-0 items-center gap-1", isTauri && isMac ? "h-[52px] pl-[82px]" : "h-[48px] pl-1.5")}>
         <div className="flex flex-1 items-center gap-2">
           <PajaLogo />
           <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink">Paja</span>
