@@ -139,10 +139,17 @@ export function Picker<T>({
   footer?: ReactNode;
 }) {
   const [innerOpen, setInnerOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const open = controlledOpen ?? innerOpen;
   const setOpen = onOpenChange ?? setInnerOpen;
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) setSearch("");
+        setOpen(o);
+      }}
+    >
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
@@ -155,6 +162,20 @@ export function Picker<T>({
           <Command loop>
             <Command.Input
               autoFocus
+              value={search}
+              onValueChange={setSearch}
+              onKeyDown={(e) => {
+                // Tyhjässä haussa numero valitsee suoraan (S → 3 = In Progress).
+                const hit = search === "" ? options.find((o) => o.shortcut === e.key) : undefined;
+                if (hit) {
+                  e.preventDefault();
+                  onSelect(hit.value);
+                  if (!multi) {
+                    setSearch("");
+                    setOpen(false);
+                  }
+                }
+              }}
               placeholder={placeholder}
               className="h-9 w-full border-b border-line bg-transparent px-3 text-[13px] text-ink outline-none placeholder:text-faint"
             />
@@ -168,7 +189,10 @@ export function Picker<T>({
                     value={`${o.label} ${o.hint ?? ""} ${i}`}
                     onSelect={() => {
                       onSelect(o.value);
-                      if (!multi) setOpen(false);
+                      if (!multi) {
+                    setSearch("");
+                    setOpen(false);
+                  }
                     }}
                     className="flex h-8 cursor-default items-center gap-2.5 rounded-md px-2 text-[13px] text-ink data-[selected=true]:bg-hover"
                   >

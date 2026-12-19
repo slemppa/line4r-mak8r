@@ -20,6 +20,7 @@ export type Sheet =
   | { kind: "newArea" }
   | { kind: "editArea"; areaId: string }
   | { kind: "newDoc"; areaId?: string; projectId?: string }
+  | { kind: "connectClaude" }
   | null;
 
 export type QuickPicker = { kind: "status" | "priority"; issueId: string } | null;

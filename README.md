@@ -1,86 +1,117 @@
 # Paja
 
-Paja on Linear-tyylinen natiivi Mac-sovellus omien projektien hallintaan ja samalla Clauden
+Paja on Linear-tyylinen työpöytäsovellus omien projektien hallintaan ja samalla Clauden
 projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
 ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
 pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
 
+Paja toimii **Windowsissa, macOS:ssä ja Linuxissa**.
+
 Rakenne:
 
-- `App/` – SwiftUI-sovellus (Paja.app), projektitiedosto generoidaan XcodeGenillä (`App/project.yml`)
-- `PajaKit/` – Swift-paketti: `PajaCore` (tietokanta, mallit, kyselyt, vanhan datan tuonti) ja
-  `paja-mcp` (MCP-palvelin stdio-yhteydellä)
-- `scripts/build-native.sh` – rakentaa sovelluksen ja MCP-binäärin
+- `crates/paja-core/` – Rust-ydin: tietokanta, mallit, kyselyt, vanhan datan tuonti, muutosvahti
+- `crates/paja-mcp/` – MCP-palvelin (stdio), jonka kautta Claude käyttää Pajaa
+- `crates/paja-api/` – sovelluksen komentorajapinta; myös `paja-devserver` selainkehitykseen
+- `desktop/` – Tauri 2 -sovellus: React, TypeScript, Tailwind, Radix, cmdk ja Motion
+  (`desktop/src/`) sekä Rust-kuori (`desktop/src-tauri/`)
 - `legacy/` – vanha Node-versio (Line4r), ks. alla
+
+## Asennus
+
+Valmiit asennuspaketit rakentuvat GitHub Actionsissa (`.github/workflows/ci.yml`) jokaisesta
+`v*`-tagista luonnosjulkaisuksi:
+
+- **Windows:** `Paja_x.y.z_x64-setup.exe` (asentuu käyttäjälle, ei vaadi ylläpitäjää) tai `.msi`
+- **macOS:** `Paja_x.y.z_aarch64.dmg` (Apple silicon) tai `_x64.dmg` (Intel)
+- **Linux:** `.deb` tai `.AppImage`
+
+Paketteja ei vielä allekirjoiteta. Windows SmartScreen näyttää varoituksen (”Lisätietoja” →
+”Suorita silti”), ja macOS vaatii ensimmäisellä kerralla oikean klikkauksen → Avaa, tai
+`xattr -dr com.apple.quarantine /Applications/Paja.app`.
 
 ## Rakenna itse
 
-Pajaa ei jaeta valmiina sovelluksena: jokainen rakentaa sen itse lähdekoodista. Apple-tiliä ei
-tarvita, koska sovellus allekirjoitetaan oletuksena ad hoc omalle koneelle.
-
 Vaatimukset:
 
-- macOS 26 tai uudempi (Apple silicon tai Intel)
-- Xcode 26 tai uudempi (Swift 6.2), komentorivityökaluineen. Kerran: `sudo xcodebuild -license accept`
-- XcodeGen: `brew install xcodegen`
-
-Rakennus ja asennus:
+- Rust (stable, `rustup`), Node.js 22
+- **Windows:** Visual Studio Build Tools (”Desktop development with C++”). WebView2 on Windows
+  10/11:ssä valmiina.
+- **macOS:** Xcode Command Line Tools (`xcode-select --install`)
+- **Linux:** `libwebkit2gtk-4.1-dev librsvg2-dev libappindicator3-dev patchelf`
 
 ```bash
 git clone https://github.com/slemppa/line4r-mak8r.git
-cd line4r-mak8r
-bash scripts/build-native.sh               # rakenna ja asenna ~/Applications/Paja.app
-bash scripts/build-native.sh --no-install  # vain rakenna (App/build/Build/Products/Release/Paja.app)
+cd line4r-mak8r/desktop
+npm install
+npm run tauri dev      # kehitysversio, kuuma uudelleenlataus
+npm run tauri build    # asennuspaketit kansioon target/release/bundle/
 ```
 
-Skripti rakentaa `paja-mcp`:n release-tilassa, generoi Xcode-projektin (`App/project.yml` →
-`App/Paja.xcodeproj`, ei versionhallinnassa), rakentaa sovelluksen, kopioi MCP-binäärin polkuun
-`Paja.app/Contents/MacOS/paja-mcp` ja allekirjoittaa paketin. Jos `~/Applications/Paja.app` on jonkin
-muun sovelluksen paketti, se siirretään talteen `.bak`-päätteellä eikä sitä poisteta.
+Kumpikin komento kääntää ensin `paja-mcp`:n ja kopioi sen sovelluksen mukaan (sidecar, ks.
+`desktop/scripts/prepare-sidecar.mjs`).
 
-Allekirjoitus:
+### Käyttöliittymän kehitys selaimessa
 
-- **Ad hoc (oletus).** Toimii vain koneella, jolla sovellus rakennettiin. Itse rakennettua sovellusta
-  Gatekeeper ei estä.
-- **Oma Apple Development -identiteetti** (ilmainen Apple-tili riittää: Xcode → Settings → Accounts →
-  Manage Certificates → + → Apple Development). Allekirjoitus pysyy samana rakennuskerrasta toiseen:
-
-  ```bash
-  security find-identity -v -p codesigning   # katso identiteetin nimi
-  PAJA_SIGN_IDENTITY="Apple Development: Nimi (TEAMID)" bash scripts/build-native.sh
-  ```
-
-Kehitys Xcodessa: `cd App && xcodegen generate && open Paja.xcodeproj`.
-
-Testit:
+Käyttöliittymää voi kehittää tavallisessa selaimessa ilman Tauria. `paja-devserver` tarjoaa saman
+rajapinnan HTTP:n yli (vain 127.0.0.1), ja Vite ohjaa `/api`-kutsut sille:
 
 ```bash
-cd PajaKit && swift test
+PAJA_DB=/tmp/paja-dev.sqlite cargo run -p paja-api --features devserver --bin paja-devserver
+cd desktop && npm run dev               # http://localhost:1420
+node scripts/seed.mjs                   # valinnainen: esimerkkidataa
 ```
 
-Paikallinen DMG (esim. toiselle omalle koneelle): `bash scripts/release-dmg.sh` tekee tiedoston
-`dist/Paja.dmg`. Ad hoc -allekirjoitettu DMG avautuu toisella koneella vasta, kun sovelluksen
-karanteeni poistetaan (`xattr -dr com.apple.quarantine /Applications/Paja.app`), joten sitä ei ole
-tarkoitettu jakeluun.
+### Testit
+
+```bash
+cargo test                 # ydin, MCP-palvelin ja rajapinta
+cd desktop && npm run build  # TypeScript-tarkistus ja tuotantobuild
+```
 
 ## Data
 
-- Tietokanta: `~/Library/Application Support/Paja/paja.sqlite`
+| Alusta | Tietokanta |
+|---|---|
+| Windows | `%APPDATA%\Paja\paja.sqlite` |
+| macOS | `~/Library/Application Support/Paja/paja.sqlite` |
+| Linux | `~/.local/share/Paja/paja.sqlite` |
+
 - Ympäristömuuttuja `PAJA_DB` vaihtaa kannan polun (kehitys ja testit).
-- Vanhan Node-version data (`~/Library/Application Support/Line4r/data.json`) tuodaan kerran,
-  kun oletuskanta avataan ensimmäisen kerran. Tuonti merkitään kantaan (`meta.legacyImported`),
-  joten sitä ei ajeta uudelleen. Alkuperäistä tiedostoa ei muuteta, eikä tuontia tehdä
-  `PAJA_DB`:llä avattuihin kantoihin.
+- Kannan rakenne on sama kuin Swift-versiossa, joten vanha `paja.sqlite` aukeaa sellaisenaan.
+- Vanhan Node-version data (`Line4r/data.json` samassa datahakemistossa) tuodaan kerran, kun
+  oletuskanta avataan ensimmäisen kerran. Tuonti merkitään kantaan (`meta.legacyImported`), joten
+  sitä ei ajeta uudelleen. Alkuperäistä tiedostoa ei muuteta, eikä tuontia tehdä `PAJA_DB`:llä
+  avattuihin kantoihin.
 
 Sovellus ja MCP-palvelin käyttävät samaa kantaa. MCP:n tekemät muutokset näkyvät avoimessa
-sovelluksessa heti.
+sovelluksessa heti, ja Clauden muutokset kootaan Inboxiin.
 
 ## Claude (MCP)
 
+Sovelluksen sivupalkin **Connect Claude** näyttää valmiit asetukset juuri tälle koneelle.
+`paja-mcp` asentuu sovelluksen viereen:
+
+| Alusta | `paja-mcp` |
+|---|---|
+| Windows | `%LOCALAPPDATA%\Paja\paja-mcp.exe` |
+| macOS | `/Applications/Paja.app/Contents/MacOS/paja-mcp` |
+| Linux (.deb) | `/usr/bin/paja-mcp` |
+
+Claude Code:
+
 ```bash
-claude mcp add paja --scope user -- ~/Applications/Paja.app/Contents/MacOS/paja-mcp
+claude mcp add --scope user paja -- "<polku paja-mcp:hen>"
 claude mcp list   # paja: Connected
 ```
+
+Claude Desktop: lisää tiedostoon `claude_desktop_config.json` (Windows:
+`%APPDATA%\Claude\`, macOS: `~/Library/Application Support/Claude/`) ja käynnistä Claude uudelleen:
+
+```json
+{ "mcpServers": { "paja": { "command": "<polku paja-mcp:hen>" } } }
+```
+
+Windowsissa kenoviivat kirjoitetaan JSONiin tuplana (`C:\\Users\\…`).
 
 Issueihin viitataan tunnisteilla (`SISU-12`), alueisiin avaimella ja projekteihin nimellä tai id:llä.
 Listat ovat tiiviitä; yksityiskohdat haetaan `get_issue`- ja `get_project`-työkaluilla.
@@ -102,15 +133,17 @@ Työkalut:
 
 ## Pikanäppäimet
 
+Windowsissa ja Linuxissa `⌘` on `Ctrl`.
+
 | Näppäin | Toiminto |
 |---|---|
-| `⌘K` | Hae ja siirry (numerot `1`–`9` valitsevat rivin, kun hakukenttä on tyhjä) |
+| `⌘K` tai `/` | Komentopaletti: hae issueita ja projekteja, luo, siirry |
 | `C` tai `⌘N` | Uusi issue |
 | `⇧⌘N` | Uusi projekti |
-| `J` / `K` | Liiku issuelistassa |
+| `J` / `K` tai nuolet | Liiku issuelistassa |
 | `Enter` | Avaa valittu issue |
-| `S` | Vaihda tila |
-| `P` | Vaihda prioriteetti |
+| `S` | Vaihda tila (numerot 1–6 valitsevat) |
+| `P` | Vaihda prioriteetti (numerot 0–4) |
 | `Esc` tai `⌘[` | Takaisin |
 | `⌘Enter` | Tallenna tai lähetä (uusi issue, muokkaus, kommentti) |
 

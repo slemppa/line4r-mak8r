@@ -19,7 +19,7 @@ import {
 import type { ReactNode } from "react";
 import { api, isTauri } from "../lib/api";
 import { useApp, useQuery, type Route } from "../lib/store";
-import { AreaIcon } from "./icons";
+import { AreaIcon, ClaudeMark } from "./icons";
 import { Kbd, spring } from "./ui";
 
 const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
@@ -202,6 +202,13 @@ export function Sidebar() {
         </div>
       </div>
 
+      <button
+        onClick={() => setSheet({ kind: "connectClaude" })}
+        className="no-drag mb-1.5 flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+      >
+        <ClaudeMark size={15} />
+        Connect Claude
+      </button>
       <div className="no-drag flex shrink-0 items-center gap-1 border-t border-line/70 pt-2">
         <button
           onClick={() => setPalette(true)}

@@ -21,6 +21,7 @@ export function Sheets() {
       <NewProjectSheet open={sheet?.kind === "newProject"} onClose={close} />
       <AreaSheet open={sheet?.kind === "newArea" || sheet?.kind === "editArea"} onClose={close} />
       <NewDocSheet open={sheet?.kind === "newDoc"} onClose={close} />
+      <ConnectClaudeSheet />
     </>
   );
 }
@@ -519,6 +520,63 @@ function NewDocSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           </Button>
         </div>
       </form>
+    </Sheet>
+  );
+}
+
+/** Ohjeet Paja-MCP:n kytkemiseen Claude Desktopiin ja Claude Codeen. */
+export function ConnectClaudeSheet() {
+  const sheet = useApp((s) => s.sheet);
+  const setSheet = useApp((s) => s.setSheet);
+  const open = sheet?.kind === "connectClaude";
+  const [info, setInfo] = useState<Awaited<ReturnType<typeof api.info>>>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) api.info().then(setInfo).catch(() => setInfo(null));
+  }, [open]);
+  const isWin = info ? info.platform === "windows" : /Win/.test(navigator.platform);
+  const mcp = info?.mcpPath ?? (isWin ? "C:\\Users\\<you>\\AppData\\Local\\Paja\\paja-mcp.exe" : "/Applications/Paja.app/Contents/MacOS/paja-mcp");
+  const desktopConfig = JSON.stringify({ mcpServers: { paja: { command: mcp } } }, null, 2);
+  const codeCommand = `claude mcp add --scope user paja -- "${mcp}"`;
+  const configPath = isWin ? "%APPDATA%\\Claude\\claude_desktop_config.json" : "~/Library/Application Support/Claude/claude_desktop_config.json";
+  const copy = (id: string, text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(id);
+      window.setTimeout(() => setCopied(null), 1400);
+    });
+  };
+  const Block = ({ id, text }: { id: string; text: string }) => (
+    <div className="group relative">
+      <pre className="selectable whitespace-pre-wrap break-all rounded-[8px] bg-alt px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-ink shadow-[0_0_0_1px_var(--line)]">{text}</pre>
+      <Button size="sm" className="absolute right-1.5 top-1.5 opacity-0 transition group-hover:opacity-100" onClick={() => copy(id, text)}>
+        {copied === id ? "Copied" : "Copy"}
+      </Button>
+    </div>
+  );
+  return (
+    <Sheet open={open} onClose={() => setSheet(null)} title="Connect Claude" width={600}>
+      <div className="space-y-5 overflow-y-auto px-5 pb-5 text-[13px] text-muted">
+        <p>
+          Paja ships with an MCP server. Once connected, Claude can read and update your areas, projects and issues, and
+          its changes show up in your Inbox.
+        </p>
+        <div className="space-y-2">
+          <div className="font-medium text-ink">Claude Code</div>
+          <Block id="code" text={codeCommand} />
+        </div>
+        <div className="space-y-2">
+          <div className="font-medium text-ink">Claude Desktop</div>
+          <p>
+            Add this to <span className="selectable font-mono text-[12px] text-ink">{configPath}</span> and restart Claude:
+          </p>
+          <Block id="desktop" text={desktopConfig} />
+        </div>
+        {info && (
+          <p className="text-[12px] text-faint">
+            Database: <span className="selectable font-mono">{info.dbPath}</span>
+          </p>
+        )}
+      </div>
     </Sheet>
   );
 }

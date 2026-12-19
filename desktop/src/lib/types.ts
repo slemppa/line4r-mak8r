@@ -228,4 +228,5 @@ export interface AppInfo {
   mcpPath: string | null;
   version: string;
   platform: string;
+  nativeChrome: boolean;
 }
