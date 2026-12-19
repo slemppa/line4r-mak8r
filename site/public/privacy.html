@@ -20,11 +20,12 @@
 </header>
 <main class="wrap narrow doc">
   <h1>Tietosuojaseloste</h1>
-  <p class="muted">Päivitetty 8.12.2026</p>
+  <p class="muted">Päivitetty 19.12.2026</p>
 
   <h2>Missä tiedot ovat</h2>
   <ul>
-    <li>Paja toimii kokonaan käyttäjän Macissa. Kaikki alueet, projektit, issuet, kommentit ja dokumentit tallennetaan yhteen SQLite-tiedostoon polkuun <code>~/Library/Application Support/Paja/paja.sqlite</code>.</li>
+    <li>Paja toimii kokonaan käyttäjän omalla koneella (Windows, macOS tai Linux). Kaikki alueet, projektit, issuet, kommentit ja dokumentit tallennetaan yhteen SQLite-tiedostoon: Windowsissa <code>%APPDATA%\Paja\paja.sqlite</code>, macOS:ssä <code>~/Library/Application Support/Paja/paja.sqlite</code> ja Linuxissa <code>~/.local/share/Paja/paja.sqlite</code>.</li>
+    <li>Sovellus ei ota yhteyttä verkkoon. Linkit avautuvat käyttäjän omaan selaimeen.</li>
     <li>Sovellukseen ei kirjauduta, eikä Mak8r Oy:llä ole palvelinta, joka vastaanottaisi, tallentaisi tai käsittelisi käyttäjän tietoja.</li>
   </ul>
 
@@ -42,7 +43,7 @@
 
   <div class="lang" lang="en">
     <h1>Privacy policy</h1>
-    <p>Paja is a native macOS app that runs entirely on the user's Mac. All areas, projects, issues, comments and documents are stored in a single SQLite file at <code>~/Library/Application Support/Paja/paja.sqlite</code>. There is no account, and Mak8r Oy operates no server that receives, stores or processes user data.</p>
+    <p>Paja is a desktop app for Windows, macOS and Linux that runs entirely on the user's own computer. All areas, projects, issues, comments and documents are stored in a single SQLite file: <code>%APPDATA%\Paja\paja.sqlite</code> on Windows, <code>~/Library/Application Support/Paja/paja.sqlite</code> on macOS and <code>~/.local/share/Paja/paja.sqlite</code> on Linux. The app makes no network connections. There is no account, and Mak8r Oy operates no server that receives, stores or processes user data.</p>
     <p>The app ships with an MCP server (<code>paja-mcp</code>) that uses the same database. If the user connects it to Claude, Claude can read and change Paja data through MCP tools. Only what Claude fetches during a conversation is sent to Claude, and it is handled under the terms of the user's Claude service. The MCP server makes no network connections.</p>
     <p>Mak8r Oy does not collect, share, sell or transfer Paja data to third parties. Data is removed by deleting the database file; the MCP connection is removed with <code>claude mcp remove paja</code>. Contact: Mak8r Oy, <a href="mailto:sami@mak8r.fi">sami@mak8r.fi</a>.</p>
   </div>
