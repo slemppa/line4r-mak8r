@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api", "desktop/src-tauri"]
+# Työpöytäsovellus vaatii webview-kirjastot ja sidecarin; `cargo test` ajaa oletuksena vain ytimen.
+default-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+paja-core = { path = "crates/paja-core" }
+paja-api = { path = "crates/paja-api" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_repr = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+dirs = "5"
+rand = "0.8"
+regex = "1"
+thiserror = "1"
+unicode-normalization = "0.1"
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
