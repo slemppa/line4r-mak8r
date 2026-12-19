@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api"]
+members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api", "desktop/src-tauri"]
+# Työpöytäsovellus vaatii webview-kirjastot ja sidecarin; `cargo test` ajaa oletuksena vain ytimen.
+default-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api"]
 
 [workspace.package]
 version = "3.0.0"
