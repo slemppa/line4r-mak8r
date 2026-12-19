@@ -169,3 +169,6 @@ a:focus-visible, button:focus-visible {
   :root { --line: var(--mk-line-strong); --muted: var(--mk-ink); }
   .shot { box-shadow: none; }
 }
+.platforms { margin: var(--mk-space-3) 0 0; padding-left: 1.2em; color: var(--muted); }
+.platforms li { margin: var(--mk-space-1) 0; }
+.platforms b { color: var(--ink); font-weight: 600; }
