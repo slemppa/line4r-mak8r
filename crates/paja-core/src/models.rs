@@ -62,8 +62,9 @@ macro_rules! string_enum {
 }
 
 string_enum!(
-    /// Kuka muutoksen teki.
-    Actor { Sami = "sami" => "Sami", Claude = "claude" => "Claude" }
+    /// Kuka muutoksen teki: Pajan ainoa käyttäjä tai Claude. `sami` on kannan ja rajapinnan
+    /// vakioarvo (CHECK-ehdot, versio 3.0.0), ei näytettävä nimi.
+    Actor { Sami = "sami" => "You", Claude = "claude" => "Claude" }
 );
 
 string_enum!(ProjectStatus {

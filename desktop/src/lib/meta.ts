@@ -1,4 +1,7 @@
-import type { IssueStatus, Priority, ProjectStatus } from "./types";
+import type { Actor, IssueStatus, Priority, ProjectStatus } from "./types";
+
+/** Pajalla on yksi käyttäjä. Arvo `sami` on tietokannan vanha vakio, jota ei näytetä. */
+export const actorName: Record<Actor, string> = { sami: "You", claude: "Claude" };
 
 export const ISSUE_STATUSES: IssueStatus[] = ["backlog", "todo", "inProgress", "inReview", "done", "canceled"];
 export const PROJECT_STATUSES: ProjectStatus[] = ["backlog", "shaping", "shaped", "inProgress", "done", "canceled"];

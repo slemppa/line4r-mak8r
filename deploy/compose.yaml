@@ -11,6 +11,7 @@ services:
     environment:
       PAJA_KEY_FILE: /run/secrets/paja_key
       PAJA_TRUST_PROXY: "1"
+      PAJA_TZ: ${PAJA_TZ:-Europe/Helsinki}
     secrets: [paja_key]
     volumes:
       - ./data:/data

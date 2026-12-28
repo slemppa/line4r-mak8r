@@ -14,9 +14,10 @@ import {
   Paintbrush,
   PawPrint,
   PlaySquare,
+  User,
   type LucideIcon,
 } from "lucide-react";
-import type { IssueStatus, Priority, ProjectStatus } from "../lib/types";
+import type { Actor, IssueStatus, Priority, ProjectStatus } from "../lib/types";
 import { issueStatusColor, projectStatusColor } from "../lib/meta";
 
 /** Alueiden ikonit tallennetaan SF Symbol -niminä (Mac-version perintö). */
@@ -180,14 +181,14 @@ export function ClaudeMark({ size = 14 }: { size?: number }) {
   );
 }
 
-export function Avatar({ actor, size = 18 }: { actor: "sami" | "claude"; size?: number }) {
+export function Avatar({ actor, size = 18 }: { actor: Actor; size?: number }) {
   if (actor === "claude") return <ClaudeMark size={size} />;
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-full bg-accent font-semibold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
+      className="grid shrink-0 place-items-center rounded-full bg-accent text-white"
+      style={{ width: size, height: size }}
     >
-      S
+      <User size={size * 0.62} strokeWidth={2.4} />
     </span>
   );
 }

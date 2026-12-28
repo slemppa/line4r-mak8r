@@ -261,7 +261,7 @@ impl ToolRegistry {
                         .map(|(c, on)| {
                             obj([
                                 ("body", s(&c.body)),
-                                ("author", s(c.author.as_str())),
+                                ("author", s(author(c.author))),
                                 ("createdAt", s(&c.created_at)),
                                 ("on", opt_s(on.clone())),
                             ])
@@ -447,7 +447,7 @@ impl ToolRegistry {
                             .iter()
                             .map(|c| {
                                 obj([
-                                    ("author", s(c.author.as_str())),
+                                    ("author", s(author(c.author))),
                                     ("kind", s(c.kind.as_str())),
                                     ("body", s(&c.body)),
                                     ("createdAt", s(&c.created_at)),
@@ -773,6 +773,14 @@ fn icon(value: &str) -> String {
         DEFAULT_AREA_ICON.into()
     } else {
         value.into()
+    }
+}
+
+/// Kirjoittaja Claudelle: kannan vakio `sami` näkyy muodossa `user`.
+fn author(actor: Actor) -> &'static str {
+    match actor {
+        Actor::Sami => "user",
+        Actor::Claude => "claude",
     }
 }
 

@@ -8,6 +8,7 @@ import { run, useApp, useQuery } from "../lib/store";
 import type { ActivityItem } from "../lib/types";
 import { IssueList, patchGroups } from "../components/IssueList";
 import { AreaIcon, Avatar, ProgressRing, StatusIcon } from "../components/icons";
+import { actorName } from "../lib/meta";
 import { Button, EmptyState, Field, Header, Markdown, Sheet, Skeleton, WideLabel, inputClass } from "../components/ui";
 import { ProjectTable } from "./ProjectsView";
 import { DescriptionEditor } from "./IssueDetailView";
@@ -447,7 +448,7 @@ export function AreaView({ areaId }: { areaId: string }) {
                     <Markdown className="text-[13px]">{c.body}</Markdown>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-faint">
                       <Avatar actor={c.author} size={14} />
-                      {c.author === "claude" ? "Claude" : "Sami"} · {relative(c.createdAt)}
+                      {actorName[c.author]} · {relative(c.createdAt)}
                     </div>
                   </div>
                 </div>

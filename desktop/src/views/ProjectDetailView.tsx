@@ -4,7 +4,7 @@ import { Archive, Calendar, FileText, Gavel, Hourglass, Plus } from "lucide-reac
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { relative, shortDate } from "../lib/dates";
-import { BRIEF_SECTIONS, PROJECT_STATUSES, parseBrief, projectStatusTitle, serializeBrief } from "../lib/meta";
+import { BRIEF_SECTIONS, PROJECT_STATUSES, actorName, parseBrief, projectStatusTitle, serializeBrief } from "../lib/meta";
 import { run, useApp, useIsPhone, useQuery } from "../lib/store";
 import type { ProjectDetail, ProjectPatch } from "../lib/types";
 import { IssueList, patchGroups } from "../components/IssueList";
@@ -143,7 +143,7 @@ export function ProjectDetailView({ id }: { id: string }) {
                       <Markdown className="text-[13px]">{c.body}</Markdown>
                       <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-faint">
                         <Avatar actor={c.author} size={14} />
-                        {c.author === "claude" ? "Claude" : "Sami"} · {relative(c.createdAt)}
+                        {actorName[c.author]} · {relative(c.createdAt)}
                       </div>
                     </div>
                   </div>

@@ -16,7 +16,7 @@ COPY desktop/src-tauri desktop/src-tauri
 RUN cargo build --release --locked -p paja-server
 
 FROM debian:bookworm-slim
-# tzdata: ilman sitä päivät laskettaisiin UTC:ssä (palvelin ei silloin käynnisty).
+# tzdata: PAJA_TZ:n aikavyöhykkeet. Ilman sitä palvelin ei käynnisty.
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin paja
 COPY --from=build /src/target/release/paja-server /usr/local/bin/paja-server

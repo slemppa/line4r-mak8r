@@ -63,7 +63,7 @@ export const api = {
   cycles: () => call<Cycle[]>("cycles"),
   projects: (areaId?: string | null) => call<Project[]>("projects", { areaId }),
 
-  // Kirjoitus (tekijä on aina Sami)
+  // Kirjoitus (tekijä on aina käyttäjä)
   createArea: (a: { name: string; key: string; color: string; icon: string }) => call<Area>("createArea", a),
   updateArea: (id: string, a: Partial<Pick<Area, "name" | "key" | "color" | "icon">>) =>
     call<Area>("updateArea", { id, ...a }),

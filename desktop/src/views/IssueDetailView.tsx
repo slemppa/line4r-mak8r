@@ -17,7 +17,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { dateTime, relative, shortDate } from "../lib/dates";
-import { issueStatusTitle, priorityTitle } from "../lib/meta";
+import { actorName, issueStatusTitle, priorityTitle } from "../lib/meta";
 import { run, useApp, useIsPhone, useQuery } from "../lib/store";
 import type { ActivityItem, Comment, CommentKind, IssueDetail, IssuePatch } from "../lib/types";
 import { priorityOptions, shortcutsBlocked, statusOptions, updateIssue } from "../components/IssueList";
@@ -355,7 +355,7 @@ export function Timeline({ comments, activity, createdAt }: { comments: Comment[
           <div key={e.act!.id} className="flex items-center gap-2.5 pl-1 text-[12px] text-muted">
             <Avatar actor={e.act!.actor} size={18} />
             <span className="min-w-0 flex-1 truncate max-md:whitespace-normal">
-              <span className="font-medium text-ink">{e.act!.actor === "claude" ? "Claude" : "Sami"}</span>{" "}
+              <span className="font-medium text-ink">{actorName[e.act!.actor]}</span>{" "}
               {e.act!.displaySummary}
             </span>
             <span className="shrink-0 text-faint" title={dateTime(e.act!.createdAt)}>
@@ -380,7 +380,7 @@ function CommentCard({ comment }: { comment: Comment }) {
     >
       <div className="mb-1.5 flex items-center gap-2 text-[12px]">
         <Avatar actor={comment.author} size={18} />
-        <span className="font-medium text-ink">{comment.author === "claude" ? "Claude" : "Sami"}</span>
+        <span className="font-medium text-ink">{actorName[comment.author]}</span>
         {comment.kind !== "note" && (
           <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium" style={{ color: meta.tint, background: `${meta.tint}1a` }}>
             {meta.icon}

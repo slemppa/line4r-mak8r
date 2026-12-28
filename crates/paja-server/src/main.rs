@@ -5,21 +5,20 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use chrono::{Local, Offset, TimeZone};
+use chrono::Local;
 use paja_server::{auth::Key, backup, web::Web, Options, Server};
 
 const DEFAULT_TZ: &str = "Europe/Helsinki";
 
 fn main() -> ExitCode {
-    // Ennen säikeitä: ydin laskee "tänään"-päivän paikallisesta ajasta.
-    std::env::set_var("TZ", DEFAULT_TZ);
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let result = match args.as_slice() {
+    // Ennen säikeitä: ydin laskee "tänään"-päivän paikallisesta ajasta.
+    let result = set_time_zone().and_then(|()| match args.as_slice() {
         [] => serve(),
         ["backup", dir] => run_backup(Path::new(dir)),
         _ => Err("käyttö: paja-server [backup <kansio>]".into()),
-    };
+    });
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
@@ -40,24 +39,41 @@ fn db_path() -> Result<PathBuf, String> {
         .ok_or_else(|| "tietokannan polku puuttuu: aseta PAJA_DB".into())
 }
 
-/// Jos aikavyöhyketiedot puuttuvat koneelta, `Local` käyttää hiljaa UTC:tä. Silloin päivä
-/// vaihtuisi väärään aikaan, joten palvelin ei käynnisty.
-fn check_time_zone() -> Result<(), String> {
-    let hours = |month| {
-        let noon = chrono::Utc
-            .with_ymd_and_hms(2026, month, 1, 12, 0, 0)
-            .unwrap();
-        noon.with_timezone(&Local).offset().fix().local_minus_utc() / 3600
-    };
-    if (hours(1), hours(7)) == (2, 3) {
-        Ok(())
-    } else {
-        Err(format!("aikavyöhyke {DEFAULT_TZ} puuttuu (asenna tzdata)"))
+/// Kansiot, joista chrono etsii aikavyöhykkeet.
+const ZONE_DIRS: [&str; 4] = [
+    "/usr/share/zoneinfo",
+    "/share/zoneinfo",
+    "/etc/zoneinfo",
+    "/usr/share/lib/zoneinfo",
+];
+
+/// Asettaa aikavyöhykkeen (`PAJA_TZ`). Tuntemattomalla nimellä `Local` käyttäisi hiljaa UTC:tä ja
+/// päivä vaihtuisi väärään aikaan, joten silloin palvelin ei käynnisty.
+fn set_time_zone() -> Result<(), String> {
+    let name = var("PAJA_TZ").unwrap_or_else(|| DEFAULT_TZ.into());
+    let name = name.trim();
+    if !zone_exists(name) {
+        return Err(format!(
+            "aikavyöhykettä {name} ei löydy: tarkista PAJA_TZ (esim. {DEFAULT_TZ}) ja että tzdata on asennettu"
+        ));
     }
+    std::env::set_var("TZ", name);
+    Ok(())
+}
+
+/// Vain nimet kelpaavat (`Europe/Helsinki`, `UTC`), eivät polut eivätkä säännöt (`EET-2EEST`).
+/// `localtime` tarkoittaisi koneen omaa aikaa, joka on kontissa UTC.
+fn zone_exists(name: &str) -> bool {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/_+-".contains(c);
+    name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.chars().all(plain)
+        && name != "localtime"
+        && ZONE_DIRS.iter().any(|dir| {
+            std::fs::read(Path::new(dir).join(name)).is_ok_and(|data| data.starts_with(b"TZif"))
+        })
 }
 
 fn run_backup(dir: &Path) -> Result<(), String> {
-    check_time_zone()?;
     let keep = match var("PAJA_BACKUP_KEEP") {
         Some(n) => n.parse().map_err(|_| "PAJA_BACKUP_KEEP ei ole luku")?,
         None => 30,
@@ -69,7 +85,6 @@ fn run_backup(dir: &Path) -> Result<(), String> {
 }
 
 fn serve() -> Result<(), String> {
-    check_time_zone()?;
     let mut options = Options::new(Key::from_env()?);
     options.trust_proxy = var("PAJA_TRUST_PROXY").as_deref() == Some("1");
     options.allowed_origins = var("PAJA_ALLOWED_ORIGINS")

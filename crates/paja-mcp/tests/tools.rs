@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use paja_core::{Actor, Store};
+use paja_core::{Actor, CommentKind, Store};
 use paja_mcp::{McpServer, ToolRegistry};
 use serde_json::{json, Value};
 
@@ -262,4 +262,39 @@ fn stdio_round_trip() {
         r#"{"icon":"square.grid.2x2","key":"UU","name":"Uusi"}"#
     );
     assert!(path.exists());
+}
+
+#[test]
+fn comments_name_the_author_as_user_or_claude() {
+    let (dir, server) = server();
+    call(
+        &server,
+        "create_issue",
+        json!({"area": "SISU", "title": "Eka"}),
+    )
+    .unwrap();
+    // Käyttäjän kommentti tulee sovelluksesta, ei MCP:n kautta.
+    let app = Store::open(dir.path().join("paja.sqlite")).unwrap();
+    let issue = app.issue_by_identifier("SISU-1", false).unwrap();
+    app.add_comment(
+        Some(&issue.id),
+        None,
+        "Oma",
+        CommentKind::Decision,
+        Actor::Sami,
+    )
+    .unwrap();
+    call(
+        &server,
+        "add_comment",
+        json!({"issue": "SISU-1", "body": "Clauden"}),
+    )
+    .unwrap();
+    let comments = call(&server, "get_issue", json!({"id": "SISU-1"})).unwrap()["comments"].clone();
+    let author = |body: &str| {
+        let all = comments.as_array().unwrap();
+        all.iter().find(|c| c["body"] == body).unwrap()["author"].clone()
+    };
+    assert_eq!(author("Oma"), "user");
+    assert_eq!(author("Clauden"), "claude");
 }
