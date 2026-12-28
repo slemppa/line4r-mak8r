@@ -4,8 +4,8 @@ Paja on Linear-tyylinen työpöytäsovellus omien projektien hallintaan ja samal
 projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
 ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
 pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
-Halutessaan Pajan voi siirtää omalle palvelimelle, jolloin Pajaa voi käyttää myös selaimessa ja
-puhelimessa ja sama data on Clauden käytössä sielläkin (ks. [deploy/README.md](deploy/README.md)).
+Halutessasi voit siirtää Pajan [omalle palvelimellesi](#oma-palvelin), jolloin sama data on käytössä
+myös selaimessa, puhelimessa ja Clauden puhelinsovelluksessa.
 
 Paja toimii **Windowsissa, macOS:ssä ja Linuxissa**.
 
@@ -33,6 +33,39 @@ Valmiit asennuspaketit rakentuvat GitHub Actionsissa (`.github/workflows/ci.yml`
 Paketteja ei vielä allekirjoiteta. Windows SmartScreen näyttää varoituksen (”Lisätietoja” →
 ”Suorita silti”), ja macOS vaatii ensimmäisellä kerralla oikean klikkauksen → Avaa, tai
 `xattr -dr com.apple.quarantine /Applications/Paja.app`.
+
+## Oma palvelin
+
+Paja toimii sellaisenaan omalla koneella. Oma palvelin kannattaa, jos haluat käyttää samaa Pajaa
+puhelimella, usealla koneella tai Claudessa silloinkin, kun oma koneesi on kiinni.
+
+| | Oma kone | Oma palvelin |
+|---|---|---|
+| Data | SQLite-tiedosto koneellasi | SQLite-tiedosto palvelimellasi |
+| Työpöytäsovellus | kyllä | kyllä |
+| Selain ja puhelin | ei | kyllä |
+| Claude Code | kyllä | kyllä |
+| Claude selaimessa ja puhelimessa | ei | kyllä |
+| Ilman verkkoyhteyttä | kyllä | ei |
+| Kustannus | ilmainen | palvelimen hinta |
+
+Tarvitset pienen Linux-palvelimen (1 ydin, 1 Gt muistia), oman osoitteen ja Dockerin. Lyhyesti:
+
+```bash
+sudo git clone https://github.com/slemppa/line4r-mak8r.git /opt/paja
+cd /opt/paja/deploy
+sudo cp env.example .env && sudo nano .env      # oma osoite
+sudo mkdir -p secrets data backups
+openssl rand -hex 32 | sudo tee secrets/paja_key >/dev/null
+sudo chown -R 10001:10001 secrets data backups
+sudo chmod 700 secrets data backups && sudo chmod 400 secrets/paja_key
+sudo docker compose up -d --build
+```
+
+Seuraa ensimmäisellä kerralla koko ohjetta: **[deploy/README.md](deploy/README.md)**. Siinä ovat myös
+DNS, palomuuri, nykyisen datan siirto, Clauden kytkentä, varmuuskopiot ja päivitys.
+
+Palvelin on yhdelle käyttäjälle ja sinne pääsee yhdellä avaimella. Se ei ole tiimityökalu.
 
 ## Rakenna itse
 
@@ -101,6 +134,9 @@ Sovelluksen sivupalkin **Connect Claude** näyttää valmiit asetukset juuri tä
 | Windows | `%LOCALAPPDATA%\Paja\paja-mcp.exe` |
 | macOS | `/Applications/Paja.app/Contents/MacOS/paja-mcp` |
 | Linux (.deb) | `/usr/bin/paja-mcp` |
+
+Jos Paja on omalla palvelimella, kytke Claude [palvelimen ohjeen](deploy/README.md#5-kytke-laitteet-ja-claude)
+mukaan. Alla oleva koskee omalla koneella olevaa Pajaa.
 
 Claude Code:
 
