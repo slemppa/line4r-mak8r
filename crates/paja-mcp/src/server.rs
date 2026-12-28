@@ -4,7 +4,7 @@ use crate::json::serialize;
 use crate::tools::ToolRegistry;
 
 pub const PROTOCOL_VERSION: &str = "2025-06-18";
-pub const INSTRUCTIONS: &str = "Paja is the user's local project and issue tracker (like Linear). Areas (e.g. SISU) contain \
+pub const INSTRUCTIONS: &str = "Paja is the user's own project and issue tracker (like Linear). Areas (e.g. SISU) contain \
 projects and issues; issues are referred to by identifiers like \"SISU-12\". Start with list_areas or \
 get_area_overview. Lists are compact; fetch details with get_issue or get_project. \
 Deleting means archiving. Reply in the user's language.";

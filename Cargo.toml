@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api", "desktop/src-tauri"]
+members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api", "crates/paja-server", "crates/paja-remote", "desktop/src-tauri"]
 # Työpöytäsovellus vaatii webview-kirjastot ja sidecarin; `cargo test` ajaa oletuksena vain ytimen.
-default-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api"]
+default-members = ["crates/paja-core", "crates/paja-mcp", "crates/paja-api", "crates/paja-server", "crates/paja-remote"]
 
 [workspace.package]
 version = "3.0.0"
@@ -12,6 +12,9 @@ license = "MIT"
 [workspace.dependencies]
 paja-core = { path = "crates/paja-core" }
 paja-api = { path = "crates/paja-api" }
+paja-mcp = { path = "crates/paja-mcp" }
+paja-server = { path = "crates/paja-server" }
+paja-remote = { path = "crates/paja-remote" }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

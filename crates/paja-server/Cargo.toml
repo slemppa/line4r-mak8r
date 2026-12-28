@@ -1,0 +1,25 @@
+[package]
+name = "paja-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pajan palvelin: MCP ja sovelluksen rajapinta HTTP:n yli"
+
+[dependencies]
+paja-core.workspace = true
+paja-api.workspace = true
+paja-mcp.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rusqlite = { workspace = true, features = ["backup"] }
+axum = { version = "0.8", default-features = false }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "server-graceful"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "signal", "sync", "macros"] }
+tower = { version = "0.5", features = ["util"] }
+sha2 = "0.10"
+subtle = "2"
+
+[dev-dependencies]
+tempfile.workspace = true
+ureq = { version = "3", features = ["json"] }
