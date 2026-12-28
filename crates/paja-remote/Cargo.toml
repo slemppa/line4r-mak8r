@@ -1,0 +1,16 @@
+[package]
+name = "paja-remote"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Sovelluksen yhteys Pajan palvelimeen (paja-server)"
+
+[dependencies]
+serde_json.workspace = true
+ureq = { version = "3", features = ["json"] }
+url = "2"
+
+[dev-dependencies]
+paja-server.workspace = true
+tempfile.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync"] }

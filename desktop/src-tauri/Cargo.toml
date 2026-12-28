@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 paja-core.workspace = true
 paja-api.workspace = true
+paja-remote.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["macos-private-api"] }
@@ -25,3 +26,11 @@ tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
 os_info = { version = "3", default-features = false }
+keyring = { version = "3", features = ["windows-native"] }
+
+# Palvelimen avain käyttöjärjestelmän omaan avainsäilöön.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust", "vendored"] }

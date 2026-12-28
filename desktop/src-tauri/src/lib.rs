@@ -1,13 +1,17 @@
-//! Paja-työpöytäsovellus: Tauri-ikkuna, joka puhuu suoraan Rust-ytimelle (`paja-api`).
+//! Paja-työpöytäsovellus: Tauri-ikkuna, joka puhuu suoraan Rust-ytimelle (`paja-api`) tai, jos
+//! palvelin on asetettu, `paja-server`ille (ks. `connection`).
 //!
 //! Frontti kutsuu yhtä komentoa, `api`, samoilla nimillä ja argumenteilla kuin
 //! kehityspalvelin. Tietokannan muutokset (myös `paja-mcp`:n eli Clauden kirjoitukset)
 //! välitetään frontille `paja://changed`-tapahtumana.
 
+mod connection;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use connection::{Connection, Status};
 use paja_core::{ChangeWatcher, LegacyImport, Store};
 use serde::Serialize;
 use serde_json::Value;
@@ -15,6 +19,7 @@ use tauri::{Emitter, Manager, State};
 
 struct AppState {
     store: Arc<Store>,
+    connection: Arc<Connection>,
     native_chrome: bool,
     _watcher: Mutex<Option<ChangeWatcher>>,
 }
@@ -29,10 +34,43 @@ struct AppInfo {
     native_chrome: bool,
 }
 
-/// Kaikki frontin data- ja kirjoituskutsut kulkevat tätä kautta (ks. `paja_api::dispatch`).
+/// Kaikki frontin data- ja kirjoituskutsut kulkevat tätä kautta: palvelimelle, jos sellainen on
+/// asetettu, muuten paikalliseen kantaan (ks. `paja_api::dispatch`).
 #[tauri::command(async)]
 fn api(state: State<'_, AppState>, cmd: String, args: Option<Value>) -> Result<Value, String> {
-    paja_api::dispatch(&state.store, &cmd, args.unwrap_or(Value::Null))
+    let args = args.unwrap_or(Value::Null);
+    match state.connection.remote()? {
+        Some(client) => client.dispatch(&cmd, &args),
+        None => paja_api::dispatch(&state.store, &cmd, args),
+    }
+}
+
+/// Mihin dataan sovellus on kytketty. Avainta ei palauteta frontille.
+#[tauri::command]
+fn connection_status(state: State<'_, AppState>) -> Status {
+    state.connection.status()
+}
+
+/// Kokeilee osoitetta ja avainta tallentamatta mitään. Tyhjä avain = jo tallennettu avain.
+#[tauri::command(async)]
+fn connection_test(state: State<'_, AppState>, url: String, key: String) -> Result<(), String> {
+    state.connection.test(&url, &key).map(|_| ())
+}
+
+/// Ottaa palvelimen käyttöön, jos se vastaa.
+#[tauri::command(async)]
+fn connection_use_server(
+    state: State<'_, AppState>,
+    url: String,
+    key: String,
+) -> Result<Status, String> {
+    state.connection.use_server(&url, &key)
+}
+
+/// Palaa tämän koneen omaan kantaan ja poistaa avaimen avainsäilöstä.
+#[tauri::command(async)]
+fn connection_use_local(state: State<'_, AppState>) -> Result<Status, String> {
+    state.connection.use_local()
 }
 
 #[tauri::command]
@@ -124,9 +162,20 @@ pub fn run() {
                 }
             }
 
+            let connection = Arc::new(Connection::load(&app.path().app_config_dir()?));
             let handle = app.handle().clone();
+            let local = connection.clone();
             let watcher = ChangeWatcher::start(&path, Duration::from_millis(400), move || {
-                let _ = handle.emit("paja://changed", ());
+                if local.is_local() {
+                    let _ = handle.emit("paja://changed", ());
+                }
+            });
+            let handle = app.handle().clone();
+            connection::watch(connection.clone(), move |event| {
+                let _ = match event {
+                    connection::Event::Changed => handle.emit("paja://changed", ()),
+                    connection::Event::Status(status) => handle.emit("paja://connection", status),
+                };
             });
 
             let window = app
@@ -137,12 +186,21 @@ pub fn run() {
 
             app.manage(AppState {
                 store,
+                connection,
                 native_chrome,
                 _watcher: Mutex::new(Some(watcher)),
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![api, info, open_url])
+        .invoke_handler(tauri::generate_handler![
+            api,
+            info,
+            open_url,
+            connection_status,
+            connection_test,
+            connection_use_server,
+            connection_use_local
+        ])
         .run(tauri::generate_context!())
         .expect("Paja failed to start");
 }
