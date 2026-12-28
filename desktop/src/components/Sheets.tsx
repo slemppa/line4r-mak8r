@@ -8,7 +8,7 @@ import type { IssueStatus, Priority, ProjectStatus } from "../lib/types";
 import { AreaIcon, PriorityIcon, ProjectStatusIcon, StatusIcon } from "./icons";
 import { priorityOptions, statusOptions } from "./IssueList";
 import { ConnectionSheet } from "./ConnectionSheet";
-import { Button, Field, Kbd, Picker, Pill, Sheet, inputClass } from "./ui";
+import { Button, DateOverlay, Field, Kbd, Picker, Pill, Sheet, inputClass } from "./ui";
 import { MOD } from "./Sidebar";
 import { shortDate } from "../lib/dates";
 
@@ -42,7 +42,7 @@ function AreaPicker({ areaId, onChange }: { areaId: string; onChange: (id: strin
       placeholder="Choose area…"
       onSelect={onChange}
       trigger={
-        <button className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-hover">
+        <button className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 text-[12.5px] max-md:h-10 max-md:px-3 font-medium text-ink shadow-[0_0_0_1px_var(--line)] hover:bg-hover">
           {area ? <AreaIcon icon={area.icon} color={area.color} size={13} /> : null}
           {area ? area.key : "Area"}
         </button>
@@ -151,7 +151,7 @@ function NewIssueSheet({ open, onClose }: { open: boolean; onClose: () => void }
               if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) e.preventDefault();
             }}
             placeholder="Issue title"
-            className="w-full resize-none bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-ink outline-none placeholder:text-faint"
+            className="title-input w-full resize-none bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-ink outline-none placeholder:text-faint"
           />
           <textarea
             value={description}
@@ -206,11 +206,11 @@ function NewIssueSheet({ open, onClose }: { open: boolean; onClose: () => void }
               <Calendar size={13} className="text-faint" />
               {dueDate ? shortDate(dueDate) : "Due date"}
             </Pill>
-            <input type="date" value={dueDate ?? ""} onChange={(e) => setDueDate(e.target.value || null)} className="absolute inset-0 opacity-0" />
+            <DateOverlay label="Due date" value={dueDate ?? ""} onChange={(v) => setDueDate(v || null)} />
           </label>
         </div>
         <div className="flex items-center gap-3 border-t border-line px-5 py-3">
-          <label className="flex items-center gap-2 text-[12.5px] text-muted">
+          <label className="flex items-center gap-2 text-[12.5px] text-muted max-md:min-h-10 max-md:text-[14px]">
             <input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} className="accent-[var(--accent)]" />
             Create more
           </label>
@@ -280,7 +280,7 @@ function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Project name"
-            className="w-full bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-ink outline-none placeholder:text-faint"
+            className="title-input w-full bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-ink outline-none placeholder:text-faint"
           />
           <p className="mt-1 text-[12.5px] text-faint">A brief with seven sections (Problem, Appetite, Scope…) is created for you.</p>
         </div>
@@ -296,7 +296,7 @@ function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void
               </Pill>
             }
           />
-          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 shadow-[0_0_0_1px_var(--line)]">
+          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-md px-2 max-md:h-10 shadow-[0_0_0_1px_var(--line)]">
             <Hourglass size={13} className="text-faint" />
             <input
               value={appetite}
@@ -310,7 +310,7 @@ function NewProjectSheet({ open, onClose }: { open: boolean; onClose: () => void
               <Calendar size={13} className="text-faint" />
               {target ? shortDate(target) : "Target date"}
             </Pill>
-            <input type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="absolute inset-0 opacity-0" />
+            <DateOverlay label="Target date" value={target} onChange={setTarget} />
           </label>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
@@ -419,7 +419,7 @@ function AreaSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                 type="button"
                 key={i}
                 onClick={() => setIcon(i)}
-                className={clsx("grid h-8 w-8 place-items-center rounded-md transition", icon === i ? "bg-selected shadow-[0_0_0_1px_var(--line-strong)]" : "hover:bg-hover")}
+                className={clsx("grid h-8 w-8 place-items-center rounded-md transition max-md:h-11 max-md:w-11", icon === i ? "bg-selected shadow-[0_0_0_1px_var(--line-strong)]" : "hover:bg-hover")}
               >
                 <AreaIcon icon={i} color={icon === i ? color : "var(--muted)"} size={16} />
               </button>
@@ -427,13 +427,13 @@ function AreaSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         </Field>
         <Field label="Color">
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-md:flex-wrap max-md:gap-3">
             {AREA_COLORS.map((c) => (
               <button
                 type="button"
                 key={c}
                 onClick={() => setColor(c)}
-                className="grid h-6 w-6 place-items-center rounded-full transition-transform hover:scale-110"
+                className="grid h-6 w-6 place-items-center rounded-full max-md:h-8 max-md:w-8 transition-transform hover:scale-110"
                 style={{ background: c, boxShadow: color === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : undefined }}
               />
             ))}
@@ -512,7 +512,7 @@ function NewDocSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Document title"
-          className="w-full bg-transparent text-[18px] font-semibold text-ink outline-none placeholder:text-faint"
+          className="title-input w-full bg-transparent text-[18px] font-semibold text-ink outline-none placeholder:text-faint"
         />
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
@@ -554,7 +554,7 @@ export function ConnectClaudeSheet() {
   const Block = ({ id, text }: { id: string; text: string }) => (
     <div className="group relative">
       <pre className="selectable whitespace-pre-wrap break-all rounded-[8px] bg-alt px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-ink shadow-[0_0_0_1px_var(--line)]">{text}</pre>
-      <Button size="sm" className="absolute right-1.5 top-1.5 opacity-0 transition group-hover:opacity-100" onClick={() => copy(id, text)}>
+      <Button size="sm" className="absolute right-1.5 top-1.5 opacity-0 transition group-hover:opacity-100 pointer-coarse:static pointer-coarse:mt-2 pointer-coarse:opacity-100" onClick={() => copy(id, text)}>
         {copied === id ? "Copied" : "Copy"}
       </Button>
     </div>

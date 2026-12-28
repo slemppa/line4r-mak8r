@@ -18,11 +18,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { dateTime, relative, shortDate } from "../lib/dates";
 import { issueStatusTitle, priorityTitle } from "../lib/meta";
-import { run, useApp, useQuery } from "../lib/store";
+import { run, useApp, useIsPhone, useQuery } from "../lib/store";
 import type { ActivityItem, Comment, CommentKind, IssueDetail, IssuePatch } from "../lib/types";
 import { priorityOptions, shortcutsBlocked, statusOptions, updateIssue } from "../components/IssueList";
 import { AreaIcon, Avatar, PriorityIcon, ProjectStatusIcon, StatusIcon } from "../components/icons";
-import { Button, Header, Kbd, Markdown, Picker, Skeleton } from "../components/ui";
+import { Button, DateOverlay, Header, Kbd, Markdown, Picker, Skeleton, WideLabel } from "../components/ui";
 import { MOD } from "../components/Sidebar";
 
 export function IssueDetailView({ id }: { id: string }) {
@@ -31,6 +31,7 @@ export function IssueDetailView({ id }: { id: string }) {
   const activity = useQuery(`activity:issue:${id}`, () => api.activityFor("issue", id, 30));
   const setPicker = useApp((s) => s.setPicker);
   const picker = useApp((s) => s.picker);
+  const phone = useIsPhone();
 
   const patch = (p: IssuePatch) =>
     updateIssue(id, p, () =>
@@ -56,6 +57,15 @@ export function IssueDetailView({ id }: { id: string }) {
   if (!data) return <Skeleton />;
   const { node, area } = data;
   const issue = node.issue;
+  const properties = (
+    <PropertyPanel
+      detail={data}
+      patch={patch}
+      statusOpen={picker?.kind === "status" && picker.issueId === id}
+      priorityOpen={picker?.kind === "priority" && picker.issueId === id}
+      setPickerOpen={(kind, open) => setPicker(open ? { kind, issueId: id } : null)}
+    />
+  );
 
   return (
     <>
@@ -87,7 +97,7 @@ export function IssueDetailView({ id }: { id: string }) {
             }
           }}
         >
-          <Archive size={13} /> {issue.archivedAt ? "Restore" : "Archive"}
+          <Archive size={13} className="max-md:size-[18px]" /> <WideLabel>{issue.archivedAt ? "Restore" : "Archive"}</WideLabel>
         </Button>
       </Header>
       <div className="flex min-h-0 flex-1">
@@ -97,12 +107,12 @@ export function IssueDetailView({ id }: { id: string }) {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mx-auto max-w-[760px] px-10 pb-24 pt-8"
+            className="mx-auto max-w-[760px] px-10 pb-24 pt-8 max-md:px-4 max-md:pt-5"
           >
             {data.parent && (
               <button
                 onClick={() => navigate({ kind: "issue", id: data.parent!.id })}
-                className="mb-3 flex items-center gap-1.5 rounded-md text-[12.5px] text-muted hover:text-ink"
+                className="mb-3 flex items-center gap-1.5 rounded-md text-left text-[12.5px] text-muted hover:text-ink max-md:min-h-10"
               >
                 <CornerLeftUp size={13} />
                 <span className="font-mono text-[11.5px] text-faint">{data.parent.identifier}</span>
@@ -115,6 +125,7 @@ export function IssueDetailView({ id }: { id: string }) {
               </div>
             )}
             <TitleEditor key={`t-${issue.id}`} value={issue.title} onSave={(title) => patch({ title })} />
+            {phone && <div className="mt-3">{properties}</div>}
             <DescriptionEditor key={`d-${issue.id}`} value={issue.description} onSave={async (description) => (await patch({ description })) !== undefined} />
 
             <SubIssues detail={data} />
@@ -127,15 +138,7 @@ export function IssueDetailView({ id }: { id: string }) {
           </motion.div>
         </div>
 
-        <aside className="w-[264px] shrink-0 overflow-y-auto border-l border-line px-4 py-5">
-          <PropertyPanel
-            detail={data}
-            patch={patch}
-            statusOpen={picker?.kind === "status" && picker.issueId === id}
-            priorityOpen={picker?.kind === "priority" && picker.issueId === id}
-            setPickerOpen={(kind, open) => setPicker(open ? { kind, issueId: id } : null)}
-          />
-        </aside>
+        {!phone && <aside className="w-[264px] shrink-0 overflow-y-auto border-l border-line px-4 py-5">{properties}</aside>}
       </div>
     </>
   );
@@ -168,13 +171,13 @@ function TitleEditor({ value, onSave }: { value: string; onSave: (v: string) => 
           (e.target as HTMLTextAreaElement).blur();
         }
       }}
-      className="w-full resize-none overflow-hidden bg-transparent text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink outline-none placeholder:text-faint"
+      className="title-input w-full resize-none overflow-hidden bg-transparent text-[24px] max-md:text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink outline-none placeholder:text-faint"
       placeholder="Issue title"
     />
   );
 }
 
-function autosize(el: HTMLTextAreaElement | null) {
+export function autosize(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight}px`;
@@ -308,12 +311,12 @@ function SubIssues({ detail }: { detail: IssueDetail }) {
             <button
               key={c.issue.id}
               onClick={() => navigate({ kind: "issue", id: c.issue.id })}
-              className="flex h-9 w-full items-center gap-2.5 border-b border-line/60 px-3 text-left text-[13px] last:border-b-0 hover:bg-hover"
+              className="flex h-9 w-full items-center gap-2.5 border-b border-line/60 px-3 text-left text-[13px] max-md:h-12 max-md:text-[15px] last:border-b-0 hover:bg-hover"
             >
               <PriorityIcon priority={c.issue.priority} />
               <span className="w-[58px] font-mono text-[11.5px] text-faint">{c.issue.identifier}</span>
               <StatusIcon status={c.issue.status} />
-              <span className={clsx("flex-1 truncate", c.issue.status === "done" ? "text-muted" : "text-ink")}>{c.issue.title}</span>
+              <span className={clsx("min-w-0 flex-1 truncate", c.issue.status === "done" ? "text-muted" : "text-ink")}>{c.issue.title}</span>
             </button>
           ))}
         </div>
@@ -351,7 +354,7 @@ export function Timeline({ comments, activity, createdAt }: { comments: Comment[
         ) : (
           <div key={e.act!.id} className="flex items-center gap-2.5 pl-1 text-[12px] text-muted">
             <Avatar actor={e.act!.actor} size={18} />
-            <span className="min-w-0 flex-1 truncate">
+            <span className="min-w-0 flex-1 truncate max-md:whitespace-normal">
               <span className="font-medium text-ink">{e.act!.actor === "claude" ? "Claude" : "Sami"}</span>{" "}
               {e.act!.displaySummary}
             </span>
@@ -425,13 +428,13 @@ export function CommentComposer({ issueId, projectId }: { issueId?: string; proj
         placeholder="Write a comment…"
         className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-ink outline-none placeholder:text-faint"
       />
-      <div className="mt-1 flex items-center gap-1">
+      <div className="mt-1 flex items-center gap-1 max-md:flex-wrap max-md:gap-0.5">
         {(Object.keys(kindMeta) as CommentKind[]).map((k) => (
           <button
             key={k}
             onClick={() => setKind(k)}
             className={clsx(
-              "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] transition-colors",
+              "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[12px] transition-colors max-md:h-10",
               kind === k ? "bg-selected text-ink" : "text-faint hover:bg-hover hover:text-muted",
             )}
           >
@@ -449,15 +452,15 @@ export function CommentComposer({ issueId, projectId }: { issueId?: string; proj
 
 function PropRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-[32px] items-center gap-2">
-      <span className="w-[76px] shrink-0 text-[12px] text-faint">{label}</span>
+    <div className="flex min-h-[32px] min-w-0 items-center gap-2">
+      <span className="w-[76px] shrink-0 text-[12px] text-faint max-md:sr-only">{label}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
 const propButton =
-  "flex h-[28px] w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] text-ink transition-colors hover:bg-hover";
+  "flex h-[28px] w-full min-w-0 max-md:h-10 max-md:text-[14px] max-md:shadow-[0_0_0_1px_var(--line)] items-center gap-2 rounded-md px-2 text-left text-[13px] text-ink transition-colors hover:bg-hover";
 
 function PropertyPanel({
   detail,
@@ -480,7 +483,7 @@ function PropertyPanel({
   const [newLabel, setNewLabel] = useState("");
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-0.5 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:space-y-0">
       <PropRow label="Status">
         <Picker
           open={statusOpen}
@@ -590,7 +593,7 @@ function PropertyPanel({
             </form>
           }
           trigger={
-            <button className={clsx(propButton, "h-auto min-h-[28px] flex-wrap py-1")}>
+            <button className={clsx(propButton, "h-auto min-h-[28px] flex-wrap py-1 max-md:h-auto max-md:min-h-10")}>
               {labels.length === 0 && (
                 <>
                   <Tag size={13} className="text-faint" />
@@ -612,15 +615,10 @@ function PropertyPanel({
           <label className={clsx(propButton, "relative cursor-default")}>
             <Calendar size={13} className={issue.dueDate ? "text-muted" : "text-faint"} />
             <span className={clsx(!issue.dueDate && "text-faint")}>{issue.dueDate ? shortDate(issue.dueDate) : "Set due date"}</span>
-            <input
-              type="date"
-              value={issue.dueDate ?? ""}
-              onChange={(e) => patch({ dueDate: e.target.value || null })}
-              className="absolute inset-0 opacity-0"
-            />
+            <DateOverlay label="Due date" value={issue.dueDate ?? ""} onChange={(v) => patch({ dueDate: v || null })} />
           </label>
           {issue.dueDate && (
-            <button onClick={() => patch({ dueDate: null })} className="absolute right-1 grid h-5 w-5 place-items-center rounded text-faint opacity-0 hover:bg-hover hover:text-ink group-hover:opacity-100">
+            <button onClick={() => patch({ dueDate: null })} aria-label="Clear due date" className="absolute right-1 grid h-5 w-5 place-items-center rounded text-faint opacity-0 pointer-coarse:opacity-100 max-md:right-0 max-md:h-10 max-md:w-10 hover:bg-hover hover:text-ink group-hover:opacity-100">
               <X size={12} />
             </button>
           )}
@@ -633,14 +631,14 @@ function PropertyPanel({
         </button>
       </PropRow>
 
-      <div className="!mt-5 space-y-1.5 border-t border-line pt-4 text-[12px] text-faint">
+      <div className="!mt-5 space-y-1.5 max-md:hidden border-t border-line pt-4 text-[12px] text-faint">
         <div className="flex justify-between"><span>Created</span><span className="text-muted">{dateTime(issue.createdAt)}</span></div>
         <div className="flex justify-between"><span>Updated</span><span className="text-muted">{relative(issue.updatedAt)}</span></div>
         {issue.completedAt && (
           <div className="flex justify-between"><span>Completed</span><span className="text-muted">{dateTime(issue.completedAt)}</span></div>
         )}
       </div>
-      <div className="!mt-4 flex items-center gap-1.5 text-[11.5px] text-faint">
+      <div className="!mt-4 flex items-center max-md:hidden gap-1.5 text-[11.5px] text-faint">
         <Flag size={11} /> <Kbd>S</Kbd> status <Kbd>P</Kbd> priority
       </div>
     </div>

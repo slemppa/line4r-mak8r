@@ -8,7 +8,7 @@ import { projectStatusTitle } from "../lib/meta";
 import { useApp, useQuery } from "../lib/store";
 import type { ProjectRow, ProjectStatus } from "../lib/types";
 import { AreaIcon, ProgressRing, ProjectStatusIcon } from "../components/icons";
-import { Button, EmptyState, Header, Skeleton, Tabs } from "../components/ui";
+import { Button, EmptyState, Header, Skeleton, Tabs, WideLabel } from "../components/ui";
 
 type Filter = "active" | "planned" | "completed" | "all";
 const FILTERS: Record<Filter, ProjectStatus[]> = {
@@ -62,7 +62,7 @@ export function ProjectsView({ areaId }: { areaId?: string }) {
           ]}
         />
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newProject", areaId })}>
-          <Plus size={14} /> New project
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New project</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -91,7 +91,7 @@ export function ProjectTable({ rows, showArea = true }: { rows: ProjectRow[]; sh
   const navigate = useApp((s) => s.navigate);
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 grid h-[32px] grid-cols-[minmax(0,1fr)_120px_100px_90px_120px] items-center gap-4 border-b border-line bg-alt/80 px-5 text-[11.5px] font-medium text-faint backdrop-blur-md">
+      <div className="sticky top-0 z-10 grid h-[32px] grid-cols-[minmax(0,1fr)_120px_100px_90px_120px] items-center gap-4 border-b border-line bg-alt/80 px-5 text-[11.5px] font-medium text-faint backdrop-blur-md max-md:hidden">
         <span>Name</span>
         <span>Status</span>
         <span>Appetite</span>
@@ -105,16 +105,16 @@ export function ProjectTable({ rows, showArea = true }: { rows: ProjectRow[]; sh
           animate={{ opacity: 1 }}
           transition={{ delay: Math.min(i * 0.015, 0.2) }}
           onClick={() => navigate({ kind: "project", id: r.project.id })}
-          className="grid h-[46px] w-full grid-cols-[minmax(0,1fr)_120px_100px_90px_120px] items-center gap-4 border-b border-line/50 px-5 text-left text-[13px] transition-colors hover:bg-hover"
+          className="grid h-[46px] w-full grid-cols-[minmax(0,1fr)_120px_100px_90px_120px] items-center gap-4 border-b border-line/50 px-5 text-left text-[13px] transition-colors hover:bg-hover max-md:h-14 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:px-4 max-md:text-[15px]"
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <ProjectStatusIcon status={r.project.status} size={15} />
             <span className="truncate font-medium text-ink">{r.project.name}</span>
             {showArea && <span className="shrink-0 truncate text-[12px] text-faint">{r.areaName}</span>}
           </span>
-          <span className="text-muted">{projectStatusTitle[r.project.status]}</span>
-          <span className="truncate text-muted">{r.project.appetite || <span className="text-faint">—</span>}</span>
-          <span className="text-muted">{r.project.targetDate ? shortDate(r.project.targetDate) : <span className="text-faint">—</span>}</span>
+          <span className="text-muted max-md:hidden">{projectStatusTitle[r.project.status]}</span>
+          <span className="truncate text-muted max-md:hidden">{r.project.appetite || <span className="text-faint">—</span>}</span>
+          <span className="text-muted max-md:hidden">{r.project.targetDate ? shortDate(r.project.targetDate) : <span className="text-faint">—</span>}</span>
           <span className="flex items-center gap-2">
             <ProgressRing done={r.done} total={r.total} />
             <span className="tabular-nums text-muted">
@@ -135,7 +135,7 @@ export function ShapingView() {
     <>
       <Header crumbs={[{ label: "Shaping" }]}>
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newProject" })}>
-          <Plus size={14} /> New project
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New project</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -148,7 +148,7 @@ export function ShapingView() {
             hint="Projects in Shaping or Shaped show up here with how complete their brief is."
           />
         ) : (
-          <div className="mx-auto grid max-w-[980px] gap-3 p-6 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
+          <div className="mx-auto grid max-w-[980px] gap-3 p-6 [grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))] max-md:p-4">
             {data.map((r, i) => {
               const { filled, total } = r.readiness;
               const complete = filled === total;
@@ -166,7 +166,7 @@ export function ShapingView() {
                     <span className="text-[12px] text-faint">{r.areaName}</span>
                     <span className="ml-auto text-[11.5px] font-medium text-muted">{projectStatusTitle[r.project.status]}</span>
                   </div>
-                  <div className="text-[14px] font-medium leading-snug text-ink">{r.project.name}</div>
+                  <div className="text-[14px] font-medium leading-snug text-ink max-md:text-[15px]">{r.project.name}</div>
                   <div className="mt-auto">
                     <div className="mb-1.5 flex items-center gap-1.5 text-[12px]">
                       {complete ? (

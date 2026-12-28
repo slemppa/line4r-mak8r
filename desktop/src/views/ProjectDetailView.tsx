@@ -1,16 +1,16 @@
 import clsx from "clsx";
 import { motion } from "motion/react";
 import { Archive, Calendar, FileText, Gavel, Hourglass, Plus } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { relative, shortDate } from "../lib/dates";
 import { BRIEF_SECTIONS, PROJECT_STATUSES, parseBrief, projectStatusTitle, serializeBrief } from "../lib/meta";
-import { run, useApp, useQuery } from "../lib/store";
+import { run, useApp, useIsPhone, useQuery } from "../lib/store";
 import type { ProjectDetail, ProjectPatch } from "../lib/types";
 import { IssueList, patchGroups } from "../components/IssueList";
 import { AreaIcon, Avatar, ProgressRing, ProjectStatusIcon } from "../components/icons";
-import { Button, Header, Markdown, Picker, Skeleton } from "../components/ui";
-import { CommentComposer, DescriptionEditor, Timeline } from "./IssueDetailView";
+import { Button, DateOverlay, Header, Markdown, Picker, Skeleton, WideLabel } from "../components/ui";
+import { CommentComposer, DescriptionEditor, Timeline, autosize } from "./IssueDetailView";
 
 export function ProjectDetailView({ id }: { id: string }) {
   const navigate = useApp((s) => s.navigate);
@@ -44,17 +44,18 @@ export function ProjectDetailView({ id }: { id: string }) {
         ]}
       >
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newIssue", areaId: area.id, projectId: id })}>
-          <Plus size={14} /> New issue
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New issue</WideLabel>
         </Button>
         <Button
           size="sm"
           variant="ghost"
+          aria-label="Archive"
           onClick={async () => {
             const done = await run(() => api.archiveProject(id));
             if (done !== undefined) useApp.getState().back();
           }}
         >
-          <Archive size={13} />
+          <Archive size={13} className="max-md:size-[18px]" />
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -63,7 +64,7 @@ export function ProjectDetailView({ id }: { id: string }) {
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-          className="mx-auto max-w-[860px] px-10 pb-24 pt-8"
+          className="mx-auto max-w-[860px] px-10 pb-24 pt-8 max-md:px-4 max-md:pt-5"
         >
           <div className="mb-3 grid h-10 w-10 place-items-center rounded-[10px] bg-alt shadow-[0_0_0_1px_var(--line)]">
             <ProjectStatusIcon status={project.status} size={20} />
@@ -94,12 +95,7 @@ export function ProjectDetailView({ id }: { id: string }) {
               <span className={clsx(!project.targetDate && "text-faint")}>
                 {project.targetDate ? shortDate(project.targetDate) : "Target date"}
               </span>
-              <input
-                type="date"
-                value={project.targetDate ?? ""}
-                onChange={(e) => patch({ targetDate: e.target.value || null })}
-                className="absolute inset-0 opacity-0"
-              />
+              <DateOverlay label="Target date" value={project.targetDate ?? ""} onChange={(v) => patch({ targetDate: v || null })} />
             </label>
             <span className={clsx(chip, "pointer-events-none")}>
               <ProgressRing done={data.done} total={data.total} size={14} />
@@ -189,7 +185,7 @@ export function ProjectDetailView({ id }: { id: string }) {
 }
 
 const chip =
-  "inline-flex h-[28px] items-center gap-1.5 rounded-full px-2.5 text-[12.5px] text-ink shadow-[0_0_0_1px_var(--line)] transition-colors hover:bg-hover";
+  "inline-flex h-[28px] items-center max-md:h-10 max-md:px-3.5 max-md:text-[14px] gap-1.5 rounded-full px-2.5 text-[12.5px] text-ink shadow-[0_0_0_1px_var(--line)] transition-colors hover:bg-hover";
 
 function Section({ title, count, action, children }: { title: string; count?: number; action?: ReactNode; children: ReactNode }) {
   return (
@@ -206,16 +202,25 @@ function Section({ title, count, action, children }: { title: string; count?: nu
 
 function NameEditor({ value, onSave }: { value: string; onSave: (v: string) => void }) {
   const [text, setText] = useState(value);
+  const phone = useIsPhone();
+  const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setText(value), [value]);
-  return (
-    <input
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => (text.trim() && text.trim() !== value ? onSave(text.trim()) : setText(value))}
-      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-      className="w-full bg-transparent text-[26px] font-semibold tracking-[-0.02em] text-ink outline-none"
-    />
-  );
+  useEffect(() => autosize(area.current), [text, phone]);
+  const props = {
+    value: text,
+    "aria-label": "Project name",
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setText(e.target.value),
+    onBlur: () => (text.trim() && text.trim() !== value ? onSave(text.trim()) : setText(value)),
+    onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.currentTarget.blur();
+    },
+    className:
+      "title-input w-full bg-transparent text-[26px] max-md:text-[22px] font-semibold tracking-[-0.02em] text-ink outline-none max-md:resize-none max-md:overflow-hidden max-md:leading-[1.25]",
+  };
+  // Kapealla näytöllä pitkä nimi rivittyy.
+  return phone ? <textarea ref={area} rows={1} {...props} /> : <input {...props} />;
 }
 
 function InlineChip({ icon, value, placeholder, onSave }: { icon: ReactNode; value: string; placeholder: string; onSave: (v: string) => void }) {
@@ -271,7 +276,7 @@ function Brief({ detail, onSave }: { detail: ProjectDetail; onSave: (md: string,
       </div>
       <div className="divide-y divide-line/70 overflow-hidden rounded-[12px] bg-surface shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(0,0,0,0.03)]">
         {BRIEF_SECTIONS.map((s) => (
-          <div key={s} className="grid grid-cols-[132px_minmax(0,1fr)] gap-4 px-4 py-2">
+          <div key={s} className="grid grid-cols-[132px_minmax(0,1fr)] gap-4 px-4 py-2 max-md:grid-cols-1 max-md:gap-0">
             <div className="pt-[10px] text-[12px] font-medium text-muted">{s}</div>
             <div className="min-w-0">
               <DescriptionEditor
@@ -288,7 +293,7 @@ function Brief({ detail, onSave }: { detail: ProjectDetail; onSave: (md: string,
         {extra
           .filter((e) => e.body.trim())
           .map((e, i) => (
-            <div key={i} className="grid grid-cols-[132px_minmax(0,1fr)] gap-4 px-4 py-4">
+            <div key={i} className="grid grid-cols-[132px_minmax(0,1fr)] gap-4 px-4 py-4 max-md:grid-cols-1 max-md:gap-1">
               <div className="text-[12px] font-medium text-muted">{e.title || "Notes"}</div>
               <Markdown className="text-[13px]">{e.body}</Markdown>
             </div>

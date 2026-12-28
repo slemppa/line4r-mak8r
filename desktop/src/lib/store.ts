@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { useEffect, useRef, useState } from "react";
-import { errorText, isOffline } from "./api";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { errorText, isOffline, isTauri } from "./api";
 import type { ConnectionStatus } from "./types";
 
 export type Route =
@@ -36,6 +36,10 @@ interface AppState {
   revision: number;
   sheet: Sheet;
   palette: boolean;
+  /** Puhelimen sivuvalikko. */
+  menu: boolean;
+  /** Selaimen istunto on päättynyt: kirjautuminen peittää näkymän, mutta näkymä jää taustalle. */
+  signedOut: boolean;
   picker: QuickPicker;
   error: string | null;
   /** Teksti, jota ei saatu tallennettua. Käyttäjä voi kopioida sen virhebannerista. */
@@ -48,6 +52,8 @@ interface AppState {
   bump: () => void;
   setSheet: (sheet: Sheet) => void;
   setPalette: (open: boolean) => void;
+  setMenu: (open: boolean) => void;
+  setSignedOut: (signedOut: boolean) => void;
   setPicker: (picker: QuickPicker) => void;
   setError: (error: string | null, unsaved?: string) => void;
   setConnection: (connection: ConnectionStatus) => void;
@@ -71,6 +77,33 @@ const save = (key: string, value: unknown) => {
   }
 };
 
+/**
+ * Monesko Pajan näkymä nykyinen on selaimen historiassa. Ensimmäinen on 1, ja sen alla on tyhjä
+ * paikka 0, jotta takaisin-ele voi sulkea ikkunan myös ensimmäisessä näkymässä. Säilyy latauksen yli.
+ */
+const depth = (): number => (window.history.state as { depth?: number } | null)?.depth ?? 0;
+
+/** Takaisin tai suoraan avatusta näkymästä listaan. Puhelimen yläpalkin nuoli. */
+export function goBack() {
+  const s = useApp.getState();
+  if (depth() > 1) s.back();
+  else s.navigate({ kind: "myIssues" }, { replace: true });
+}
+
+const PHONE = "(width < 860px)";
+
+/** Puhelimen asettelu. Raja on sama kuin Tailwindin `md`; työpöytäikkuna on aina leveämpi. */
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const mq = window.matchMedia(PHONE);
+      mq.addEventListener("change", notify);
+      return () => mq.removeEventListener("change", notify);
+    },
+    () => window.matchMedia(PHONE).matches,
+  );
+}
+
 const sameRoute = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
 
 export const useApp = create<AppState>((set, get) => ({
@@ -79,6 +112,8 @@ export const useApp = create<AppState>((set, get) => ({
   revision: 0,
   sheet: null,
   palette: false,
+  menu: false,
+  signedOut: false,
   picker: null,
   error: null,
   unsaved: null,
@@ -87,8 +122,13 @@ export const useApp = create<AppState>((set, get) => ({
   expandedAreas: stored<Record<string, boolean>>("paja.expandedAreas", {}),
   navigate: (route, opts) => {
     const { route: current, history } = get();
+    set({ menu: false });
     if (sameRoute(current, route)) return;
     save("paja.route", route);
+    if (!isTauri) {
+      if (opts?.replace) window.history.replaceState({ route, depth: depth() }, "");
+      else window.history.pushState({ route, depth: depth() + 1 }, "");
+    }
     set({
       route,
       history: opts?.replace ? history : [...history.slice(-50), current],
@@ -96,6 +136,10 @@ export const useApp = create<AppState>((set, get) => ({
     });
   },
   back: () => {
+    if (!isTauri) {
+      if (depth() > 1) window.history.back(); // jatkuu funktiossa `followBrowserHistory`
+      return;
+    }
     const { history } = get();
     const prev = history[history.length - 1];
     if (!prev) return;
@@ -103,8 +147,10 @@ export const useApp = create<AppState>((set, get) => ({
     set({ route: prev, history: history.slice(0, -1) });
   },
   bump: () => set((s) => ({ revision: s.revision + 1 })),
-  setSheet: (sheet) => set({ sheet }),
-  setPalette: (palette) => set({ palette }),
+  setSheet: (sheet) => set({ sheet, menu: false }),
+  setPalette: (palette) => set({ palette, menu: false }),
+  setMenu: (menu) => set({ menu }),
+  setSignedOut: (signedOut) => set({ signedOut }),
   setPicker: (picker) => set({ picker }),
   setError: (error, unsaved) => set({ error, unsaved: unsaved ?? null }),
   setConnection: (connection) => set({ connection }),
@@ -119,6 +165,33 @@ export const useApp = create<AppState>((set, get) => ({
       return { expandedAreas };
     }),
 }));
+
+/** Selaimen ja puhelimen takaisin-ele liikkuu Pajan näkymissä eikä poistu sivulta. */
+export function followBrowserHistory(): () => void {
+  if (isTauri) return () => undefined;
+  const { route } = useApp.getState();
+  if (depth() === 0) {
+    window.history.replaceState({ route, depth: 0 }, "");
+    window.history.pushState({ route, depth: 1 }, "");
+  } else window.history.replaceState({ route, depth: depth() }, "");
+  const onPop = (e: PopStateEvent) => {
+    const s = useApp.getState();
+    const route = (e.state as { route?: Route } | null)?.route;
+    if (s.signedOut || s.sheet || s.palette || s.menu) {
+      // Ele sulkee ensin päällimmäisen ikkunan, mutta ei kirjautumista eikä sen alla olevaa tekstiä.
+      // Näkymä pysyy, joten sen paikka historiassa palautetaan.
+      window.history.pushState({ route: s.route, depth: depth() + 1 }, "");
+      if (!s.signedOut) useApp.setState({ sheet: null, palette: false, menu: false });
+    } else if (depth() === 0) {
+      window.history.back(); // ensimmäisestä näkymästä poistutaan sivulta
+    } else if (route) {
+      save("paja.route", route);
+      useApp.setState({ route, picker: null });
+    }
+  };
+  window.addEventListener("popstate", onPop);
+  return () => window.removeEventListener("popstate", onPop);
+}
 
 /**
  * Hakee dataa ja hakee uudelleen aina, kun tietokanta muuttuu (revision kasvaa).

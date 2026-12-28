@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -6,6 +7,7 @@ import {
   FileText,
   Inbox,
   Layers,
+  LogOut,
   Moon,
   PencilRuler,
   Plus,
@@ -18,8 +20,8 @@ import {
   Server,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { api, isTauri } from "../lib/api";
-import { useApp, useQuery, type Route } from "../lib/store";
+import { api, isTauri, session } from "../lib/api";
+import { run, useApp, useIsPhone, useQuery, type Route } from "../lib/store";
 import { AreaIcon, ClaudeMark } from "./icons";
 import { Kbd, spring } from "./ui";
 
@@ -53,7 +55,7 @@ function NavItem({
     <button
       onClick={() => navigate(target)}
       className={clsx(
-        "no-drag group relative flex h-[28px] w-full items-center gap-2.5 rounded-[7px] pr-2 text-[13px] transition-colors",
+        "no-drag group relative flex h-[28px] w-full items-center gap-2.5 rounded-[7px] pr-2 text-[13px] transition-colors max-md:h-11 max-md:text-[15px]",
         indent ? "pl-[30px]" : "pl-2",
         active ? "text-ink" : "text-muted hover:bg-hover hover:text-ink",
       )}
@@ -85,14 +87,44 @@ function NavItem({
 
 function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="group flex h-7 items-center px-2 pt-3 text-[11.5px] font-medium text-faint">
+    <div className="group flex h-7 items-center px-2 pt-3 max-md:mt-2 max-md:h-10 max-md:pr-0 max-md:pt-0 text-[11.5px] font-medium text-faint">
       <span className="flex-1">{children}</span>
       {action}
     </div>
   );
 }
 
+/** Leveällä näytöllä kiinteä palkki, puhelimessa valikko, joka avautuu yläpalkin napista. */
 export function Sidebar() {
+  const phone = useIsPhone();
+  const menu = useApp((s) => s.menu);
+  const setMenu = useApp((s) => s.setMenu);
+  if (!phone) return <SidebarContent />;
+  return (
+    <Dialog.Root open={menu} onOpenChange={setMenu}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/25 data-[state=open]:animate-[fade-in_160ms_ease-out] dark:bg-black/50" />
+        <Dialog.Content
+          className="fixed inset-y-0 left-0 z-50 w-[min(320px,86vw)] bg-bg pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] shadow-pop outline-none data-[state=open]:animate-[menu-in_220ms_cubic-bezier(.2,.8,.2,1)]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <Dialog.Title className="sr-only">Menu</Dialog.Title>
+          <Dialog.Description className="sr-only">Views and areas</Dialog.Description>
+          <SidebarContent />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+async function signOut() {
+  if ((await run(session.signOut)) === undefined) return;
+  // Uusi lataus tyhjentää muistista kaiken haetun datan.
+  localStorage.removeItem("paja.route");
+  window.location.reload();
+}
+
+function SidebarContent() {
   const revision = useApp((s) => s.revision);
   const { data } = useQuery("sidebar", api.sidebar);
   const expanded = useApp((s) => s.expandedAreas);
@@ -105,7 +137,7 @@ export function Sidebar() {
   void revision;
 
   return (
-    <aside className="drag-region flex h-full w-[244px] shrink-0 flex-col px-2.5 pb-2.5">
+    <aside className="drag-region flex h-full w-[244px] shrink-0 flex-col px-2.5 pb-2.5 max-md:w-full">
       {/* Macin liikennevaloille tilaa; Windowsissa oma otsikkopalkki. */}
       <div className={clsx("flex shrink-0 items-center gap-1", isTauri && isMac ? "h-[52px] pl-[82px]" : "h-[48px] pl-1.5")}>
         <div className="flex flex-1 items-center gap-2">
@@ -115,14 +147,14 @@ export function Sidebar() {
         <button
           onClick={() => setPalette(true)}
           title={`Search (${MOD}K)`}
-          className="no-drag grid h-7 w-7 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="no-drag grid h-7 w-7 place-items-center rounded-md max-md:h-10 max-md:w-10 text-muted transition-colors hover:bg-hover hover:text-ink"
         >
           <Search size={15} />
         </button>
         <button
           onClick={() => setSheet({ kind: "newIssue" })}
           title="New issue (C)"
-          className="no-drag grid h-7 w-7 place-items-center rounded-md bg-surface text-ink shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-hover"
+          className="no-drag grid h-7 w-7 place-items-center rounded-md max-md:h-10 max-md:w-10 bg-surface text-ink shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-hover"
         >
           <SquarePen size={14} />
         </button>
@@ -142,7 +174,7 @@ export function Sidebar() {
             <button
               onClick={() => setSheet({ kind: "newArea" })}
               title="New area"
-              className="grid h-5 w-5 place-items-center rounded text-faint opacity-0 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
+              className="grid h-5 w-5 place-items-center rounded text-faint opacity-0 pointer-coarse:opacity-100 max-md:h-10 max-md:w-10 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
             >
               <Plus size={13} />
             </button>
@@ -153,7 +185,7 @@ export function Sidebar() {
         {data && data.areas.length === 0 && (
           <button
             onClick={() => setSheet({ kind: "newArea" })}
-            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12.5px] text-faint hover:bg-hover hover:text-muted"
+            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[12.5px] max-md:h-11 text-faint hover:bg-hover hover:text-muted"
           >
             <Plus size={14} /> No areas yet – create one
           </button>
@@ -163,8 +195,8 @@ export function Sidebar() {
             const open = expanded[area.id] ?? false;
             return (
               <div key={area.id}>
-                <div className="group flex h-[28px] items-center rounded-[7px] hover:bg-hover">
-                  <button onClick={() => toggleArea(area.id)} className="flex flex-1 items-center gap-2.5 overflow-hidden pl-2 text-[13px] text-ink">
+                <div className="group flex h-[28px] items-center rounded-[7px] hover:bg-hover max-md:h-11">
+                  <button onClick={() => toggleArea(area.id)} className="flex h-full flex-1 items-center gap-2.5 overflow-hidden pl-2 text-[13px] text-ink max-md:text-[15px]">
                     <span className="grid h-4 w-4 place-items-center rounded-[4px]" style={{ background: `${area.color}22` }}>
                       <AreaIcon icon={area.icon} color={area.color} size={11} />
                     </span>
@@ -177,7 +209,7 @@ export function Sidebar() {
                   <button
                     onClick={() => setSheet({ kind: "newIssue", areaId: area.id })}
                     title={`New issue in ${area.name}`}
-                    className="mr-1 grid h-5 w-5 place-items-center rounded text-faint opacity-0 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
+                    className="mr-1 grid h-5 w-5 place-items-center rounded text-faint opacity-0 pointer-coarse:opacity-100 max-md:mr-0 max-md:h-10 max-md:w-10 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
                   >
                     <Plus size={13} />
                   </button>
@@ -206,7 +238,7 @@ export function Sidebar() {
 
       <button
         onClick={() => setSheet({ kind: "connectClaude" })}
-        className="no-drag mb-1.5 flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+        className="no-drag mb-1.5 flex h-8 max-md:mb-0 max-md:h-11 max-md:text-[14px] shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
       >
         <ClaudeMark size={15} />
         Connect Claude
@@ -214,7 +246,7 @@ export function Sidebar() {
       {isTauri && (
         <button
           onClick={() => setSheet({ kind: "connection" })}
-          className="no-drag mb-1.5 flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+          className="no-drag mb-1.5 flex h-8 max-md:mb-0 max-md:h-11 max-md:text-[14px] shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
         >
           <Server size={15} />
           <span className="flex-1 text-left">Server</span>
@@ -225,10 +257,19 @@ export function Sidebar() {
           )}
         </button>
       )}
+      {!isTauri && (
+        <button
+          onClick={() => void signOut()}
+          className="no-drag mb-1.5 flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink max-md:mb-0 max-md:h-11 max-md:text-[14px]"
+        >
+          <LogOut size={15} />
+          Sign out
+        </button>
+      )}
       <div className="no-drag flex shrink-0 items-center gap-1 border-t border-line/70 pt-2">
         <button
           onClick={() => setPalette(true)}
-          className="flex h-7 flex-1 items-center gap-2 rounded-md px-2 text-[12px] text-faint transition-colors hover:bg-hover hover:text-muted"
+          className="flex h-7 flex-1 items-center gap-2 rounded-md px-2 text-[12px] max-md:h-10 max-md:text-[14px] text-faint transition-colors hover:bg-hover hover:text-muted"
         >
           <span>Command menu</span>
           <span className="ml-auto flex gap-0.5">
@@ -239,7 +280,7 @@ export function Sidebar() {
         <button
           onClick={() => setTheme(theme === "system" ? "light" : theme === "light" ? "dark" : "system")}
           title={`Theme: ${theme}`}
-          className="grid h-7 w-7 place-items-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink"
+          className="grid h-7 w-7 place-items-center rounded-md text-faint max-md:h-10 max-md:w-10 transition-colors hover:bg-hover hover:text-ink"
         >
           {theme === "system" ? <SunMoon size={14} /> : theme === "light" ? <Sun size={14} /> : <Moon size={14} />}
         </button>

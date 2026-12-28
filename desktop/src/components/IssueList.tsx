@@ -160,6 +160,7 @@ export function IssueList({
               className={clsx(
                 "group sticky top-0 z-10 flex h-[34px] items-center gap-2 border-b border-line/60 bg-alt/80 px-4 backdrop-blur-md",
                 compact && "h-[30px]",
+                "max-md:h-11 max-md:pr-1",
               )}
             >
               <button
@@ -171,7 +172,7 @@ export function IssueList({
                     return n;
                   })
                 }
-                className="flex items-center gap-2 text-[12.5px] font-medium text-ink"
+                className="flex items-center gap-2 text-[12.5px] font-medium text-ink max-md:h-full max-md:flex-1 max-md:text-[14px]"
               >
                 <ChevronRight
                   size={12}
@@ -184,7 +185,7 @@ export function IssueList({
               <button
                 onClick={() => setSheet({ kind: "newIssue", status: group.status })}
                 title="New issue"
-                className="ml-auto grid h-6 w-6 place-items-center rounded-md text-faint opacity-0 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
+                className="ml-auto grid h-6 w-6 place-items-center rounded-md text-faint opacity-0 pointer-coarse:opacity-100 max-md:h-10 max-md:w-10 transition hover:bg-hover hover:text-ink group-hover:opacity-100"
               >
                 <Plus size={14} />
               </button>
@@ -258,10 +259,10 @@ function IssueRow({
       onMouseMove={selected ? undefined : onHover}
       onClick={onOpen}
       className={clsx(
-        "group relative flex h-[38px] items-center gap-2.5 border-b border-line/40 pr-4 text-[13px] transition-colors duration-75",
+        "group relative flex h-[38px] items-center gap-2.5 border-b border-line/40 pr-4 text-[13px] transition-colors duration-75 max-md:h-auto max-md:min-h-[52px] max-md:gap-1 max-md:py-1.5 max-md:text-[15px]",
         selected ? "bg-hover" : "",
       )}
-      style={{ paddingLeft: 16 + depth * 22 }}
+      style={{ paddingLeft: `calc(var(--row-inset) + ${depth * 22}px)` }}
     >
       {selected && <span className="absolute inset-y-0 left-0 w-[2px] bg-accent" />}
       <span onClick={(e) => e.stopPropagation()} className="flex items-center">
@@ -273,14 +274,14 @@ function IssueRow({
           placeholder="Set priority…"
           onSelect={(p) => onPatch(issue.id, { priority: p })}
           trigger={
-            <button className="grid h-6 w-6 place-items-center rounded-md hover:bg-hover" title={priorityTitle[issue.priority]}>
+            <button className="grid h-6 w-6 place-items-center rounded-md hover:bg-hover max-md:h-10 max-md:w-10" title={priorityTitle[issue.priority]}>
               <PriorityIcon priority={issue.priority} />
             </button>
           }
         />
       </span>
       {showArea || depth === 0 ? (
-        <span className="w-[62px] shrink-0 truncate font-mono text-[11.5px] tabular-nums text-faint">{issue.identifier}</span>
+        <span className="w-[62px] shrink-0 truncate font-mono text-[11.5px] tabular-nums text-faint max-md:w-auto max-md:max-w-[64px]">{issue.identifier}</span>
       ) : null}
       <span onClick={(e) => e.stopPropagation()} className="flex items-center">
         <Picker
@@ -291,13 +292,13 @@ function IssueRow({
           placeholder="Change status…"
           onSelect={(s) => onPatch(issue.id, { status: s })}
           trigger={
-            <button className="grid h-6 w-6 place-items-center rounded-md hover:bg-hover" title={issueStatusTitle[issue.status]}>
+            <button className="grid h-6 w-6 place-items-center rounded-md hover:bg-hover max-md:h-10 max-md:w-10" title={issueStatusTitle[issue.status]}>
               <StatusIcon status={issue.status} />
             </button>
           }
         />
       </span>
-      <span className={clsx("min-w-0 flex-1 truncate", done ? "text-muted" : "text-ink")}>{issue.title}</span>
+      <span className={clsx("min-w-0 flex-1 truncate max-md:line-clamp-2 max-md:whitespace-normal", done ? "text-muted" : "text-ink")}>{issue.title}</span>
       {node.children.length > 0 && (
         <span className="flex shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] tabular-nums text-faint shadow-[0_0_0_1px_var(--line)]">
           {node.children.filter((c) => c.issue.status === "done").length}/{node.children.length}
@@ -334,7 +335,7 @@ function IssueRow({
           {shortDate(issue.dueDate)}
         </span>
       )}
-      <span className="w-[46px] shrink-0 text-right text-[12px] tabular-nums text-faint">{shortDate(issue.createdAt)}</span>
+      <span className="w-[46px] shrink-0 text-right text-[12px] tabular-nums text-faint max-md:hidden">{shortDate(issue.createdAt)}</span>
     </div>
   );
 }

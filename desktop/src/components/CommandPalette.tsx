@@ -70,7 +70,7 @@ export function CommandPalette() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/20 data-[state=open]:animate-[fade-in_120ms_ease-out] dark:bg-black/45" />
         <Dialog.Content
-          className="fixed left-1/2 top-[16vh] z-50 w-[min(640px,calc(100vw-48px))] -translate-x-1/2 overflow-hidden rounded-[14px] bg-surface shadow-pop outline-none data-[state=open]:animate-[sheet-in_180ms_cubic-bezier(.2,.8,.2,1)]"
+          className="fixed left-1/2 top-[16vh] z-50 w-[min(640px,calc(100vw-var(--sheet-gap)))] max-md:top-[calc(env(safe-area-inset-top)+8px)] -translate-x-1/2 overflow-hidden rounded-[14px] bg-surface shadow-pop outline-none data-[state=open]:animate-[sheet-in_180ms_cubic-bezier(.2,.8,.2,1)]"
           onKeyDown={(e) => e.stopPropagation()}
         >
           <Dialog.Title className="sr-only">Command menu</Dialog.Title>
@@ -83,7 +83,7 @@ export function CommandPalette() {
                 value={query}
                 onValueChange={setQuery}
                 placeholder="Search issues and projects, or type a command…"
-                className="h-[52px] flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
+                className="h-[52px] min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
               />
               <Kbd>esc</Kbd>
             </div>
@@ -163,7 +163,7 @@ function Item({
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="flex h-10 cursor-default items-center gap-3 rounded-[8px] px-2.5 text-[13.5px] text-ink data-[selected=true]:bg-hover"
+      className="flex h-10 max-md:h-12 max-md:text-[15px] cursor-default items-center gap-3 rounded-[8px] px-2.5 text-[13.5px] text-ink data-[selected=true]:bg-hover"
     >
       <span className="text-muted">{icon}</span>
       <span className="flex-1 truncate">{children}</span>

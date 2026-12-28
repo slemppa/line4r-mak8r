@@ -5,7 +5,7 @@ import { useApp, useQuery } from "../lib/store";
 import type { IssueTab } from "../lib/types";
 import { IssueList, patchGroups } from "../components/IssueList";
 import { AreaIcon } from "../components/icons";
-import { Button, EmptyState, Header, Skeleton, Tabs } from "../components/ui";
+import { Button, EmptyState, Header, Skeleton, Tabs, WideLabel } from "../components/ui";
 
 export function IssuesView({ areaId }: { areaId?: string }) {
   const storageKey = `paja.tab.${areaId ?? "mine"}`;
@@ -51,7 +51,7 @@ export function IssuesView({ areaId }: { areaId?: string }) {
           ]}
         />
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newIssue", areaId })}>
-          <Plus size={14} /> New issue
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New issue</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">

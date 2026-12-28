@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useEffect } from "react";
-import { isOffline, isTauri, subscribeChanges, subscribeConnection } from "./lib/api";
-import { useApp, type Route } from "./lib/store";
+import { isOffline, isTauri, subscribeChanges, subscribeConnection, subscribeSession } from "./lib/api";
+import { followBrowserHistory, useApp, type Route } from "./lib/store";
+import { SignIn } from "./components/SignIn";
 import { Sidebar } from "./components/Sidebar";
 import { CommandPalette } from "./components/CommandPalette";
 import { Button } from "./components/ui";
@@ -48,6 +49,8 @@ function useTheme() {
     const apply = () => {
       const dark = theme === "dark" || (theme === "system" && mq.matches);
       document.documentElement.classList.toggle("dark", dark);
+      // Puhelimen tilapalkki jatkaa näkymän yläreunan väriä (--surface).
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161617" : "#ffffff");
       if (isTauri) {
         import("@tauri-apps/api/window")
           .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(theme === "system" ? null : theme))
@@ -111,7 +114,17 @@ export function App() {
   useTheme();
   useGlobalShortcuts();
 
+  useEffect(() => followBrowserHistory(), []);
   useEffect(() => subscribeChanges(bump), [bump]);
+  useEffect(
+    () =>
+      subscribeSession((signedIn) => {
+        const { signedOut, setSignedOut } = useApp.getState();
+        setSignedOut(!signedIn);
+        if (signedIn && signedOut) bump();
+      }),
+    [bump],
+  );
   useEffect(
     () =>
       subscribeConnection((status) => {
@@ -132,17 +145,19 @@ export function App() {
   return (
     <div className="app-shell flex h-full bg-bg">
       <Sidebar />
-      <main className="flex min-w-0 flex-1 py-2 pr-2">
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-surface shadow-panel">
+      <main className="flex min-w-0 flex-1 py-2 pr-2 max-md:p-0">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-surface shadow-panel max-md:rounded-none max-md:pb-[env(safe-area-inset-bottom)] max-md:pl-[env(safe-area-inset-left)] max-md:pr-[env(safe-area-inset-right)] max-md:pt-[env(safe-area-inset-top)] max-md:shadow-none">
           {connection?.error && (
             <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-line bg-alt px-4 py-2 text-[12.5px] text-ink">
               <span className="text-danger">●</span>
               <span className="selectable flex-1">
                 {connection.error}. {isOffline(connection.error) && "You see the data loaded last, and changes can’t be saved."}
               </span>
-              <Button size="sm" onClick={() => setSheet({ kind: "connection" })}>
-                Server settings
-              </Button>
+              {isTauri && (
+                <Button size="sm" onClick={() => setSheet({ kind: "connection" })}>
+                  Server settings
+                </Button>
+              )}
             </div>
           )}
           <AnimatePresence mode="wait" initial={false}>
@@ -161,23 +176,24 @@ export function App() {
       </main>
       <CommandPalette />
       <Sheets />
+      <SignIn />
       <AnimatePresence>
         {error && (
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8 }}
-            className="fixed bottom-5 left-1/2 z-[60] flex max-w-[560px] -translate-x-1/2 items-center gap-3 rounded-[10px] bg-surface px-4 py-2.5 text-[13px] text-ink shadow-pop"
+            className="fixed bottom-5 left-1/2 z-[60] flex max-w-[560px] -translate-x-1/2 items-center gap-3 rounded-[10px] bg-surface px-4 py-2.5 text-[13px] text-ink shadow-pop max-md:bottom-[calc(12px+env(safe-area-inset-bottom))] max-md:left-3 max-md:right-3 max-md:max-w-none max-md:translate-x-0"
             style={{ boxShadow: "var(--shadow-pop), inset 3px 0 0 var(--danger)" }}
           >
             <span className="text-danger">●</span>
-            <span className="selectable">{error}</span>
+            <span className="selectable min-w-0 flex-1">{error}</span>
             {unsaved && (
               <Button size="sm" onClick={() => void navigator.clipboard.writeText(unsaved)}>
                 Copy text
               </Button>
             )}
-            <button onClick={() => setError(null)} className="text-faint hover:text-ink">
+            <button onClick={() => setError(null)} aria-label="Dismiss" className="grid place-items-center text-faint hover:text-ink max-md:-mr-2 max-md:h-10 max-md:w-10 max-md:shrink-0">
               <X size={14} />
             </button>
           </motion.div>

@@ -5,6 +5,12 @@ import { api, isTauri } from "./lib/api";
 import { App } from "./App";
 import "./styles.css";
 
+// Dialogikirjasto lisää <style>-elementin; palvelimen CSP hyväksyy sen tällä arvolla.
+if (!isTauri) {
+  const nonce = document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content;
+  Object.assign(window, { __webpack_nonce__: nonce });
+}
+
 // Kun ikkunalla on natiivi efekti (macOS vibrancy, Windows 11 Mica), tausta piirretään läpinäkyvänä.
 api
   .info()

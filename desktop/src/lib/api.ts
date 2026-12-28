@@ -1,5 +1,6 @@
-// Yksi kutsupiste: Tauri-sovelluksessa `invoke("api")`, selaimessa paja-devserverin HTTP-rajapinta.
+// Yksi kutsupiste: Tauri-sovelluksessa `invoke("api")`, selaimessa HTTP (paja-server tai kehityksessä paja-devserver).
 
+import * as web from "./web";
 import type {
   ActivityItem,
   ActivityTarget,
@@ -36,14 +37,7 @@ async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise
     const { invoke } = await import("@tauri-apps/api/core");
     return invoke<T>("api", { cmd, args });
   }
-  const res = await fetch(`/api/${cmd}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  const body = (await res.json()) as { ok?: T; error?: string };
-  if (body.error !== undefined) throw new Error(body.error);
-  return body.ok as T;
+  return web.request<T>("POST", `/api/${cmd}`, args);
 }
 
 export const api = {
@@ -119,6 +113,12 @@ export const connection = {
   useLocal: () => invokeApp<ConnectionStatus>("connection_use_local"),
 };
 
+/** Selaimen istunto. Avain lähetetään vain kirjautuessa eikä jää selaimen muistiin. */
+export const session = {
+  signIn: (key: string) => web.request<null>("POST", "/session", { key }),
+  signOut: () => web.request<null>("DELETE", "/session"),
+};
+
 export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** Palvelin ei vastannut tai ei hyväksynyt avainta (ks. `paja_remote::OFFLINE`). */
@@ -126,7 +126,7 @@ export const isOffline = (message: string): boolean => message.startsWith("Not c
 
 /** Kertoo yhteyden tilan heti ja aina, kun se muuttuu. */
 export function subscribeConnection(onStatus: (status: ConnectionStatus) => void): () => void {
-  if (!isTauri) return () => undefined;
+  if (!isTauri) return web.onStatus(onStatus);
   let cancelled = false;
   let unlisten: (() => void) | undefined;
   void import("@tauri-apps/api/event").then(async ({ listen }) => {
@@ -158,16 +158,9 @@ export function subscribeChanges(onChange: () => void): () => void {
       unlisten?.();
     };
   }
-  let last: number | null = null;
-  const timer = window.setInterval(async () => {
-    try {
-      const res = await fetch("/api/revision");
-      const { ok } = (await res.json()) as { ok: number };
-      if (last !== null && ok !== last) onChange();
-      last = ok;
-    } catch {
-      /* palvelin ei ole käynnissä */
-    }
-  }, 1000);
-  return () => window.clearInterval(timer);
+  return web.onChange(onChange);
 }
+
+/** Kutsuu `onSession(false)`, kun palvelin ei enää tunne istuntoa, ja `true`, kun se taas tuntee. */
+export const subscribeSession = (onSession: (signedIn: boolean) => void): (() => void) =>
+  isTauri ? () => undefined : web.onSession(onSession);

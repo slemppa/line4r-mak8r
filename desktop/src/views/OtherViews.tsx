@@ -8,7 +8,7 @@ import { run, useApp, useQuery } from "../lib/store";
 import type { ActivityItem } from "../lib/types";
 import { IssueList, patchGroups } from "../components/IssueList";
 import { AreaIcon, Avatar, ProgressRing, StatusIcon } from "../components/icons";
-import { Button, EmptyState, Field, Header, Markdown, Sheet, Skeleton, inputClass } from "../components/ui";
+import { Button, EmptyState, Field, Header, Markdown, Sheet, Skeleton, WideLabel, inputClass } from "../components/ui";
 import { ProjectTable } from "./ProjectsView";
 import { DescriptionEditor } from "./IssueDetailView";
 
@@ -19,7 +19,7 @@ export function CyclesView() {
     <>
       <Header crumbs={[{ label: "Cycles" }]}>
         <Button size="sm" variant="ghost" onClick={() => setCreating(true)}>
-          <Plus size={14} /> New cycle
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New cycle</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -41,7 +41,7 @@ export function CyclesView() {
             {data.map((s) => {
               const daysLeft = dayDiff(s.cycle.endsOn);
               return (
-                <section key={s.cycle.id} className="mx-5 overflow-hidden rounded-[12px] bg-surface shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(0,0,0,0.03)]">
+                <section key={s.cycle.id} className="mx-5 overflow-hidden rounded-[12px] bg-surface max-md:mx-3 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(0,0,0,0.03)]">
                   <div className="flex items-center gap-3 border-b border-line px-4 py-3">
                     <ProgressRing done={s.done} total={s.total} size={22} color={s.isCurrent ? "#F2C94C" : "#5E6AD2"} />
                     <div>
@@ -173,7 +173,7 @@ export function InboxView() {
   return (
     <>
       <Header crumbs={[{ label: "Inbox" }]}>
-        <span className="text-[12px] text-faint">Changes by Claude · last 30 days</span>
+        <span className="text-[12px] text-faint max-md:hidden">Changes by Claude · last 30 days</span>
       </Header>
       <div className="flex-1 overflow-y-auto">
         {!data ? (
@@ -185,7 +185,7 @@ export function InboxView() {
             hint="No changes by Claude in the last 30 days. When Claude updates issues, projects or docs through MCP, they show up here."
           />
         ) : (
-          <div className="mx-auto max-w-[820px] px-6 pb-16 pt-4">
+          <div className="mx-auto max-w-[820px] px-6 pb-16 pt-4 max-md:px-3">
             {groups.map((g) => (
               <section key={g.heading} className="mb-6">
                 <h3 className="mb-1.5 px-3 text-[11.5px] font-medium text-faint">{g.heading}</h3>
@@ -200,14 +200,14 @@ export function InboxView() {
                         transition={{ delay: Math.min(i * 0.02, 0.25) }}
                         onClick={() => open(a)}
                         className={clsx(
-                          "relative flex w-full items-center gap-3 border-b border-line/60 px-4 py-2.5 text-left last:border-b-0 hover:bg-hover",
+                          "relative flex w-full items-center gap-3 border-b border-line/60 px-4 py-2.5 text-left last:border-b-0 hover:bg-hover max-md:min-h-[52px]",
                           isUnread && "bg-accent-tint/40",
                         )}
                       >
                         {isUnread && <span className="absolute left-1.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent" />}
                         <Avatar actor={a.actor} size={20} />
-                        <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{a.displaySummary}</span>
-                        <span className="shrink-0 rounded-full px-1.5 text-[11px] capitalize text-faint shadow-[0_0_0_1px_var(--line)]">{a.entityType}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13px] text-ink max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px]">{a.displaySummary}</span>
+                        <span className="shrink-0 rounded-full px-1.5 text-[11px] capitalize text-faint shadow-[0_0_0_1px_var(--line)] max-md:hidden">{a.entityType}</span>
                         <span className="w-[42px] shrink-0 text-right text-[12px] tabular-nums text-faint">{timeOfDay(a.createdAt)}</span>
                       </motion.button>
                     );
@@ -249,7 +249,7 @@ export function DocsView({ areaId }: { areaId?: string }) {
         }
       >
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newDoc", areaId })}>
-          <Plus size={14} /> New doc
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New doc</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -272,7 +272,7 @@ export function DocsView({ areaId }: { areaId?: string }) {
               <button
                 key={d.id}
                 onClick={() => navigate({ kind: "doc", id: d.id })}
-                className="flex h-[52px] w-full items-center gap-3 border-b border-line/50 px-5 text-left hover:bg-hover"
+                className="flex h-[52px] w-full items-center gap-3 border-b border-line/50 px-5 max-md:h-[60px] max-md:px-4 text-left hover:bg-hover"
               >
                 <FileText size={16} className="shrink-0 text-muted" />
                 <div className="min-w-0 flex-1">
@@ -328,16 +328,17 @@ export function DocView({ id }: { id: string }) {
           { label: data.title },
         ]}
       >
-        <span className="text-[12px] text-faint">Updated {relative(data.updatedAt)}</span>
+        <span className="text-[12px] text-faint max-md:hidden">Updated {relative(data.updatedAt)}</span>
         <Button
           size="sm"
           variant="ghost"
+          aria-label="Archive"
           onClick={async () => {
             const done = await run(() => api.archiveDoc(id));
             if (done !== undefined) useApp.getState().back();
           }}
         >
-          <Archive size={13} />
+          <Archive size={13} className="max-md:size-[18px]" />
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
@@ -345,14 +346,14 @@ export function DocView({ id }: { id: string }) {
           key={id}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-auto max-w-[720px] px-10 pb-24 pt-10"
+          className="mx-auto max-w-[720px] px-10 pb-24 pt-10 max-md:px-4 max-md:pt-5"
         >
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title.trim() && title !== data.title && save({ title: title.trim() })}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-            className="mb-2 w-full bg-transparent text-[28px] font-semibold tracking-[-0.02em] text-ink outline-none"
+            className="title-input mb-2 w-full bg-transparent text-[28px] max-md:text-[24px] font-semibold tracking-[-0.02em] text-ink outline-none"
           />
           <DescriptionEditor key={id} value={data.body} placeholder="Empty document. Click to write." minRows={16} onSave={(body) => save({ body })} />
         </motion.div>
@@ -377,14 +378,14 @@ export function AreaView({ areaId }: { areaId: string }) {
         </span>
       ) }]}>
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "editArea", areaId })}>
-          <Pencil size={13} /> Edit
+          <Pencil size={13} className="max-md:size-[18px]" /> <WideLabel>Edit</WideLabel>
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setSheet({ kind: "newIssue", areaId })}>
-          <Plus size={14} /> New issue
+          <Plus size={14} className="max-md:size-5" /> <WideLabel>New issue</WideLabel>
         </Button>
       </Header>
       <div className="flex-1 overflow-y-auto">
-        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-[920px] px-8 pb-20 pt-8">
+        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-[920px] px-8 pb-20 pt-8 max-md:px-4 max-md:pt-5">
           <div className="mb-8 flex items-center gap-4">
             <div className="grid h-12 w-12 place-items-center rounded-[12px]" style={{ background: `${area.color}1f`, boxShadow: `inset 0 0 0 1px ${area.color}33` }}>
               <AreaIcon icon={area.icon} color={area.color} size={24} />
@@ -397,7 +398,7 @@ export function AreaView({ areaId }: { areaId: string }) {
 
           <div className="mb-3 flex items-center gap-2">
             <h3 className="text-[13px] font-medium text-ink">Active projects</h3>
-            <button onClick={() => navigate({ kind: "projects", areaId })} className="ml-auto text-[12px] text-muted hover:text-ink">View all</button>
+            <button onClick={() => navigate({ kind: "projects", areaId })} className="ml-auto text-[12px] text-muted hover:text-ink max-md:h-10 max-md:px-1 max-md:text-[14px]">View all</button>
           </div>
           {data.activeProjects.length === 0 ? (
             <div className="mb-10 flex items-center gap-3 rounded-[12px] px-4 py-4 text-[12.5px] text-faint shadow-[0_0_0_1px_var(--line)]">
@@ -415,18 +416,18 @@ export function AreaView({ areaId }: { areaId: string }) {
           <div className="mb-3 flex items-center gap-2">
             <h3 className="text-[13px] font-medium text-ink">In progress</h3>
             <span className="text-[12px] text-faint">{data.activeIssues.length}</span>
-            <button onClick={() => navigate({ kind: "areaIssues", areaId })} className="ml-auto text-[12px] text-muted hover:text-ink">All issues</button>
+            <button onClick={() => navigate({ kind: "areaIssues", areaId })} className="ml-auto text-[12px] text-muted hover:text-ink max-md:h-10 max-md:px-1 max-md:text-[14px]">All issues</button>
           </div>
           <div className="mb-10 overflow-hidden rounded-[12px] bg-surface shadow-[0_0_0_1px_var(--line)]">
             {data.activeIssues.length === 0 ? (
               <div className="px-4 py-4 text-[12.5px] text-faint">Nothing in progress.</div>
             ) : (
               data.activeIssues.map((n) => (
-                <button key={n.issue.id} onClick={() => navigate({ kind: "issue", id: n.issue.id })} className="flex h-9 w-full items-center gap-2.5 border-b border-line/60 px-4 text-left text-[13px] last:border-b-0 hover:bg-hover">
+                <button key={n.issue.id} onClick={() => navigate({ kind: "issue", id: n.issue.id })} className="flex h-9 w-full items-center gap-2.5 border-b border-line/60 px-4 text-left text-[13px] max-md:h-12 max-md:text-[15px] last:border-b-0 hover:bg-hover">
                   <StatusIcon status={n.issue.status} />
                   <span className="w-[58px] font-mono text-[11.5px] text-faint">{n.issue.identifier}</span>
-                  <span className="flex-1 truncate text-ink">{n.issue.title}</span>
-                  {n.projectName && <span className="truncate text-[12px] text-faint">{n.projectName}</span>}
+                  <span className="min-w-0 flex-1 truncate text-ink">{n.issue.title}</span>
+                  {n.projectName && <span className="truncate text-[12px] text-faint max-md:hidden">{n.projectName}</span>}
                 </button>
               ))
             )}
