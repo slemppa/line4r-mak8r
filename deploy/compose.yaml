@@ -1,0 +1,46 @@
+name: paja
+
+services:
+  paja:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: paja-server
+    restart: unless-stopped
+    # Ei ports-kohtaa: palvelimeen pääsee vain Caddyn kautta.
+    environment:
+      PAJA_KEY_FILE: /run/secrets/paja_key
+      PAJA_TRUST_PROXY: "1"
+    secrets: [paja_key]
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: &logging
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [paja]
+    # Vain HTTPS. Varmenne haetaan samasta portista, joten porttia 80 ei tarvita.
+    ports: ["443:443"]
+    environment:
+      PAJA_DOMAIN: ${PAJA_DOMAIN:?aseta PAJA_DOMAIN tiedostoon .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+secrets:
+  paja_key:
+    file: ./secrets/paja_key
+
+volumes:
+  caddy-data:
+  caddy-config:

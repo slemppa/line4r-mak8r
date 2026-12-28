@@ -1,0 +1,4 @@
+# Kopioi tiedostoksi /etc/cron.d/paja-backup (omistaja root, oikeudet 644).
+# Yöllinen kopio klo 3.15 palvelimen ajassa, 30 uusinta säilyy. Tulos: journalctl -t paja-backup
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+15 3 * * * root docker compose -f /opt/paja/deploy/compose.yaml exec -T paja paja-server backup /backups 2>&1 | logger -t paja-backup

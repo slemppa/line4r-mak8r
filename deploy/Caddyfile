@@ -1,0 +1,22 @@
+# Vain portti 443: varmenne haetaan TLS-ALPN-tarkistuksella, eikä http-ohjausta ole.
+# Pyyntöjä ei lokiteta.
+{
+	auto_https disable_redirects
+}
+
+{$PAJA_DOMAIN} {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	request_body {
+		max_size 3MB
+	}
+	reverse_proxy paja:8421 {
+		transport http {
+			# Lyhyempi kuin paja-serverin 30 s, jotta Caddy ei käytä juuri suljettua yhteyttä.
+			keepalive 20s
+		}
+	}
+}

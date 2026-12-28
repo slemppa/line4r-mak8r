@@ -4,6 +4,8 @@ Paja on Linear-tyylinen työpöytäsovellus omien projektien hallintaan ja samal
 projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
 ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
 pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
+Halutessaan Pajan voi siirtää omalle palvelimelle, jolloin sama data on käytössä myös Claudella
+puhelimessa ja selaimessa (ks. [deploy/README.md](deploy/README.md)).
 
 Paja toimii **Windowsissa, macOS:ssä ja Linuxissa**.
 
@@ -12,6 +14,9 @@ Rakenne:
 - `crates/paja-core/` – Rust-ydin: tietokanta, mallit, kyselyt, vanhan datan tuonti, muutosvahti
 - `crates/paja-mcp/` – MCP-palvelin (stdio), jonka kautta Claude käyttää Pajaa
 - `crates/paja-api/` – sovelluksen komentorajapinta; myös `paja-devserver` selainkehitykseen
+- `crates/paja-server/` – valinnainen palvelin: MCP ja sovelluksen rajapinta HTTP:n yli
+- `crates/paja-remote/` – sovelluksen yhteys palvelimeen
+- `deploy/` – palvelimen Docker-tiedostot, varmuuskopio ja käyttöönotto-ohje
 - `desktop/` – Tauri 2 -sovellus: React, TypeScript, Tailwind, Radix, cmdk ja Motion
   (`desktop/src/`) sekä Rust-kuori (`desktop/src-tauri/`)
 - `legacy/` – vanha Node-versio (Line4r), ks. alla
@@ -64,7 +69,7 @@ node scripts/seed.mjs                   # valinnainen: esimerkkidataa
 ### Testit
 
 ```bash
-cargo test                 # ydin, MCP-palvelin ja rajapinta
+cargo test                 # ydin, MCP-palvelin, rajapinta ja palvelin
 cd desktop && npm run build  # TypeScript-tarkistus ja tuotantobuild
 ```
 
