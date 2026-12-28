@@ -13,6 +13,11 @@
 	request_body {
 		max_size 3MB
 	}
+	header Strict-Transport-Security "max-age=31536000"
+	# Vain käyttöliittymän tiedostot pakataan. Dataa sisältäviä vastauksia ei, koska pakatun
+	# vastauksen koko voi paljastaa sen sisältöä.
+	@files path / /assets/* /icon.svg /manifest.webmanifest
+	encode @files zstd gzip
 	reverse_proxy paja:8421 {
 		transport http {
 			# Lyhyempi kuin paja-serverin 30 s, jotta Caddy ei käytä juuri suljettua yhteyttä.

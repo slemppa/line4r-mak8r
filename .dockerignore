@@ -1,4 +1,4 @@
-# Vain Rust-lähteet kuvaan: ei dataa, avaimia eikä käännöstuloksia.
+# Vain lähdekoodi kuvaan: ei dataa, avaimia eikä käännöstuloksia.
 *
 !Cargo.toml
 !Cargo.lock
@@ -6,3 +6,10 @@
 !desktop/src-tauri/Cargo.toml
 !desktop/src-tauri/build.rs
 !desktop/src-tauri/src
+!desktop/package.json
+!desktop/package-lock.json
+!desktop/index.html
+!desktop/vite.config.ts
+!desktop/tsconfig.json
+!desktop/public
+!desktop/src

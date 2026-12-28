@@ -4,8 +4,8 @@ Paja on Linear-tyylinen työpöytäsovellus omien projektien hallintaan ja samal
 projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
 ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
 pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
-Halutessaan Pajan voi siirtää omalle palvelimelle, jolloin sama data on käytössä myös Claudella
-puhelimessa ja selaimessa (ks. [deploy/README.md](deploy/README.md)).
+Halutessaan Pajan voi siirtää omalle palvelimelle, jolloin Pajaa voi käyttää myös selaimessa ja
+puhelimessa ja sama data on Clauden käytössä sielläkin (ks. [deploy/README.md](deploy/README.md)).
 
 Paja toimii **Windowsissa, macOS:ssä ja Linuxissa**.
 
@@ -14,7 +14,7 @@ Rakenne:
 - `crates/paja-core/` – Rust-ydin: tietokanta, mallit, kyselyt, vanhan datan tuonti, muutosvahti
 - `crates/paja-mcp/` – MCP-palvelin (stdio), jonka kautta Claude käyttää Pajaa
 - `crates/paja-api/` – sovelluksen komentorajapinta; myös `paja-devserver` selainkehitykseen
-- `crates/paja-server/` – valinnainen palvelin: MCP ja sovelluksen rajapinta HTTP:n yli
+- `crates/paja-server/` – valinnainen palvelin: käyttöliittymä selaimeen, MCP ja sovelluksen rajapinta
 - `crates/paja-remote/` – sovelluksen yhteys palvelimeen
 - `deploy/` – palvelimen Docker-tiedostot, varmuuskopio ja käyttöönotto-ohje
 - `desktop/` – Tauri 2 -sovellus: React, TypeScript, Tailwind, Radix, cmdk ja Motion
