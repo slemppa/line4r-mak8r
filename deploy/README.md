@@ -99,7 +99,8 @@ mutta se **korvaa** kaiken, mitä palvelimella on. Data ei synkronoidu siirron j
 
 **Omalla koneella**, Paja suljettuna. Myös avoimet Claude-keskustelut voivat kirjoittaa Pajaan, joten
 sulje nekin. Käytä `.backup`-komentoa: pelkkä tiedoston kopiointi voi jättää viimeisimmät muutokset
-pois. `sqlite3` on macOS:ssä valmiina, muualla se pitää asentaa. Polku on macOS:n, muiden alustojen polut ovat [pääohjeessa](../README.md#data).
+pois. `sqlite3` on macOS:ssä valmiina, muualla se pitää asentaa. Polku on macOS:n, muiden alustojen
+polut ovat [pääohjeessa](../README.md#data).
 
 ```bash
 sqlite3 "$HOME/Library/Application Support/Paja/paja.sqlite" ".backup '$HOME/paja-siirto.sqlite'"
