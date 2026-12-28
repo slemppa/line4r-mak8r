@@ -31,7 +31,7 @@ palvelimella, ellei toisin sanota.
 
    ```bash
    sudo apt-get update && sudo apt-get upgrade -y
-   sudo apt-get install -y docker.io docker-compose-v2 git unattended-upgrades
+   sudo apt-get install -y docker.io docker-compose-v2 git cron unattended-upgrades
    ```
 
    Muut jakelut: <https://docs.docker.com/engine/install/>
@@ -70,13 +70,17 @@ Avaimia on yksi, joten se avaa myös sovelluksen rajapinnan (`/api`). Tiedostoih
 ```bash
 sudo git clone https://github.com/slemppa/line4r-mak8r.git /opt/paja
 cd /opt/paja/deploy
-sudo cp env.example .env && sudo nano .env          # oma osoite
+sudo cp env.example .env && sudo nano .env          # oma osoite ja aikavyöhyke
 
 sudo mkdir -p secrets data backups
 openssl rand -hex 32 | sudo tee secrets/paja_key >/dev/null
 sudo chown -R 10001:10001 secrets data backups      # kontin käyttäjä
 sudo chmod 700 secrets data backups && sudo chmod 400 secrets/paja_key
 ```
+
+`PAJA_TZ` ratkaisee, milloin päivä vaihtuu esimerkiksi määräpäivissä. Oletus on `Europe/Helsinki`,
+muut nimet näyttää `timedatectl list-timezones`. Asetuksen voi vaihtaa myöhemmin: muokkaa `.env`:iä
+ja aja `sudo docker compose up -d`.
 
 Tallenna avain salasanojen hallintaan. Kuka tahansa, jolla on avain, voi lukea ja muuttaa kaikkea
 Pajassa. Omalta koneelta avaimen saa leikepöydälle niin, ettei se näy ruudulla:
@@ -95,7 +99,7 @@ mutta se **korvaa** kaiken, mitä palvelimella on. Data ei synkronoidu siirron j
 
 **Omalla koneella**, Paja suljettuna. Myös avoimet Claude-keskustelut voivat kirjoittaa Pajaan, joten
 sulje nekin. Käytä `.backup`-komentoa: pelkkä tiedoston kopiointi voi jättää viimeisimmät muutokset
-pois. Polku on macOS:n, muiden alustojen polut ovat [pääohjeessa](../README.md#data).
+pois. `sqlite3` on macOS:ssä valmiina, muualla se pitää asentaa. Polku on macOS:n, muiden alustojen polut ovat [pääohjeessa](../README.md#data).
 
 ```bash
 sqlite3 "$HOME/Library/Application Support/Paja/paja.sqlite" ".backup '$HOME/paja-siirto.sqlite'"
@@ -112,8 +116,20 @@ sudo install -o 10001 -g 10001 -m 600 ~/paja-siirto.sqlite data/paja.sqlite
 rm ~/paja-siirto.sqlite
 ```
 
-Jos Paja on jo käynnissä, pysäytä se ja siirrä vanha kanta ensin talteen kuten [palautuksessa](#7-palautus),
-mutta asenna varmuuskopion tilalle `~/paja-siirto.sqlite`.
+**Jos Paja on jo käynnissä palvelimella**, pysäytä se ja siirrä vanha kanta ensin talteen:
+
+```bash
+cd /opt/paja/deploy
+sudo docker compose stop paja
+T=talteen/$(date +%Y%m%d-%H%M%S)
+sudo install -d -m 700 talteen $T
+sudo sh -c "mv data/paja.sqlite* $T/"              # myös -wal ja -shm
+sudo install -o 10001 -g 10001 -m 600 ~/paja-siirto.sqlite data/paja.sqlite
+sudo docker compose start paja
+rm ~/paja-siirto.sqlite
+```
+
+Palvelimen vanha kanta jää kansioon `talteen`. Poista se, kun et enää tarvitse sitä.
 
 Poista kopio omalta koneelta, kun olet tarkistanut, että data näkyy palvelimella.
 
@@ -136,6 +152,7 @@ Paja käynnistyy itsestään myös palvelimen uudelleenkäynnistyksen jälkeen.
 | Käännös katkeaa, lokissa `Killed` tai `signal: 9` | Muisti loppui. Lisää sivutustiedosto (kohta 1) ja aja komento uudelleen. |
 | Selain varoittaa varmenteesta tai yhteys katkeaa heti | Varmennetta ei saatu. Tarkista DNS ja portti 443, sitten `sudo docker compose logs caddy`. |
 | `http://`-osoite ei vastaa | Portti 80 on tarkoituksella kiinni. Kirjoita osoite `https://`-alkuisena. |
+| Vastaus 502 tai `sudo docker compose ps` näyttää `Restarting` | Paja ei käynnisty. Syy näkyy komennolla `sudo docker compose logs paja`: esimerkiksi väärin kirjoitettu `PAJA_TZ` tai avain, jota kontin käyttäjä ei saa lukea (aja kohdan 2 `chown`). |
 | Vastaus 429 | Liian monta väärää avainta. Odota minuutti. |
 
 Muuten: `sudo docker compose logs paja caddy`.
@@ -189,7 +206,8 @@ sudo -u MUU docker ps
 ```
 
 Kopio tehdään SQLiten omalla backup-toiminnolla, joten palvelinta ei tarvitse pysäyttää. Kopio
-tarkistetaan ja 30 uusinta säilyy (`PAJA_BACKUP_KEEP` muuttaa määrää).
+tarkistetaan ja 30 uusinta säilyy. Ajo on klo 3.15 palvelimen omassa ajassa (yleensä UTC), tiedoston
+nimessä oleva aika on `PAJA_TZ`:n mukainen. Tuloksen näkee komennolla `sudo journalctl -t paja-backup`.
 
 Kopiot ovat samalla palvelimella kuin data. Hae ne säännöllisesti myös muualle, esimerkiksi
 palveluntarjoajan varmuuskopioinnilla tai omalle koneelle:
@@ -202,8 +220,9 @@ palveluntarjoajan varmuuskopioinnilla tai omalle koneelle:
 cd /opt/paja/deploy
 sudo ls backups                                   # valitse kopio
 sudo docker compose stop paja
-sudo install -d -m 700 talteen
-sudo sh -c 'mv data/paja.sqlite* talteen/'         # myös -wal ja -shm
+T=talteen/$(date +%Y%m%d-%H%M%S)
+sudo install -d -m 700 talteen $T
+sudo sh -c "mv data/paja.sqlite* $T/"              # myös -wal ja -shm
 sudo install -o 10001 -g 10001 -m 600 backups/paja-VVVVKKPP-HHMMSS.sqlite data/paja.sqlite
 sudo docker compose start paja
 ```
@@ -221,25 +240,34 @@ cd /opt/paja && sudo docker compose -f deploy/compose.yaml exec -T paja paja-ser
 sudo git pull && sudo docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Avain vaihtuu kirjoittamalla uusi avain tiedostoon `secrets/paja_key` (kohdan 2 komennot, myös
-`chown` ja `chmod`) ja komennolla `sudo docker compose up -d --force-recreate paja`. Vanha avain
-lakkaa toimimasta heti ja kaikki selaimet kirjautuvat ulos. Tee näin myös, jos puhelin katoaa. Vaihda avain sitten selaimiin,
-sovellukseen, Claude Codeen ja connectoriin.
+Avaimen vaihto:
+
+```bash
+cd /opt/paja/deploy
+openssl rand -hex 32 | sudo tee secrets/paja_key >/dev/null
+sudo docker compose up -d --force-recreate paja
+```
+
+Vanha avain lakkaa toimimasta heti ja kaikki selaimet kirjautuvat ulos. Tee näin myös, jos puhelin
+katoaa. Vaihda avain sitten selaimiin, sovellukseen, Claude Codeen ja connectoriin.
 
 ## Asetukset
+
+Tiedostossa `.env` asetetaan `PAJA_DOMAIN` ja `PAJA_TZ`. Muut ovat valmiina kuvassa ja `compose.yaml`:ssa.
+Jos haluat muuttaa niitä, lisää ne `compose.yaml`:n kohtaan `environment`.
 
 | Muuttuja | Merkitys |
 |---|---|
 | `PAJA_DB` | Tietokannan polku. Pakollinen. |
 | `PAJA_KEY_FILE` tai `PAJA_KEY` | Avain, vähintään 32 merkkiä. Pakollinen. |
+| `PAJA_TZ` | Aikavyöhyke, oletus `Europe/Helsinki`. Ratkaisee, milloin päivä vaihtuu. Myös `UTC` kelpaa. Tuntemattomalla nimellä palvelin ei käynnisty. |
 | `PAJA_LISTEN` | Osoite ja portti, oletus `127.0.0.1:8421`. |
 | `PAJA_TRUST_PROXY` | `1`, kun edessä on oma välityspalvelin. Asiakkaan osoite luetaan silloin `X-Forwarded-For`-otsikosta. |
 | `PAJA_ALLOWED_ORIGINS` | Selaimen sallitut alkuperät pilkulla erotettuna. Oletuksena ei yhtään. Claude, sovellus ja Pajan oma sivu eivät tarvitse tätä. |
 | `PAJA_WEB` | Käyttöliittymän kansio (`desktop/dist`). Kuvassa valmiina. Ilman tätä selainkäyttöä ja kirjautumissivua ei ole. |
 | `PAJA_BACKUP_KEEP` | Säilytettävien kopioiden määrä, oletus 30. |
 
-Aikavyöhyke on toistaiseksi aina Europe/Helsinki: se ratkaisee, milloin päivä vaihtuu. Väärää avainta voi kokeilla 10 kertaa minuutissa
-osoitetta kohti, sen jälkeen vastaus on 429. Oikea avain toimii silti.
+Väärää avainta voi kokeilla 10 kertaa minuutissa osoitetta kohti, sen jälkeen vastaus on 429. Oikea avain toimii silti.
 
 Selaimen kirjautumiset ovat tiedostossa `data/paja.sessions`. Siinä on vain tunnusten tiivisteet eikä
 se kuulu varmuuskopioon. Jos tiedoston poistaa ja palvelimen käynnistää uudelleen, kaikki selaimet

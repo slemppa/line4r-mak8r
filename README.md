@@ -1,8 +1,8 @@
 # Paja
 
 Paja on Linear-tyylinen työpöytäsovellus omien projektien hallintaan ja samalla Clauden
-projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita, projekteilla on brief
-ja päätöshistoria, ja Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
+projektimuisti. Alueet (esim. SISU, YT) sisältävät projekteja ja issueita. Projekteilla on brief
+ja päätöshistoria. Claude lukee ja kirjoittaa samaa dataa MCP-työkalun kautta. Kaikki data
 pysyy omalla koneella yhdessä SQLite-tiedostossa: ei pilveä, ei tiliä, ei taustapalvelinta.
 Halutessasi voit siirtää Pajan [omalle palvelimellesi](#oma-palvelin), jolloin sama data on käytössä
 myös selaimessa, puhelimessa ja Clauden puhelinsovelluksessa.
@@ -31,7 +31,7 @@ Valmiit asennuspaketit rakentuvat GitHub Actionsissa (`.github/workflows/ci.yml`
 - **Linux:** `.deb` tai `.AppImage`
 
 Paketteja ei vielä allekirjoiteta. Windows SmartScreen näyttää varoituksen (”Lisätietoja” →
-”Suorita silti”), ja macOS vaatii ensimmäisellä kerralla oikean klikkauksen → Avaa, tai
+”Suorita silti”). macOS vaatii ensimmäisellä kerralla oikean klikkauksen → Avaa, tai
 `xattr -dr com.apple.quarantine /Applications/Paja.app`.
 
 ## Oma palvelin
@@ -54,7 +54,7 @@ Tarvitset pienen Linux-palvelimen (1 ydin, 1 Gt muistia), oman osoitteen ja Dock
 ```bash
 sudo git clone https://github.com/slemppa/line4r-mak8r.git /opt/paja
 cd /opt/paja/deploy
-sudo cp env.example .env && sudo nano .env      # oma osoite
+sudo cp env.example .env && sudo nano .env      # oma osoite ja aikavyöhyke
 sudo mkdir -p secrets data backups
 openssl rand -hex 32 | sudo tee secrets/paja_key >/dev/null
 sudo chown -R 10001:10001 secrets data backups
@@ -91,7 +91,7 @@ Kumpikin komento kääntää ensin `paja-mcp`:n ja kopioi sen sovelluksen mukaan
 ### Käyttöliittymän kehitys selaimessa
 
 Käyttöliittymää voi kehittää tavallisessa selaimessa ilman Tauria. `paja-devserver` tarjoaa saman
-rajapinnan HTTP:n yli (vain 127.0.0.1), ja Vite ohjaa `/api`-kutsut sille:
+rajapinnan HTTP:n yli (vain 127.0.0.1). Vite ohjaa `/api`-kutsut sille:
 
 ```bash
 PAJA_DB=/tmp/paja-dev.sqlite cargo run -p paja-api --features devserver --bin paja-devserver
@@ -122,7 +122,7 @@ cd desktop && npm run build  # TypeScript-tarkistus ja tuotantobuild
   avattuihin kantoihin.
 
 Sovellus ja MCP-palvelin käyttävät samaa kantaa. MCP:n tekemät muutokset näkyvät avoimessa
-sovelluksessa heti, ja Clauden muutokset kootaan Inboxiin.
+sovelluksessa heti. Clauden muutokset kootaan Inboxiin.
 
 ## Claude (MCP)
 
