@@ -177,6 +177,9 @@ export async function run<T>(action: () => Promise<T>, text?: string): Promise<T
   const { bump, setError } = useApp.getState();
   try {
     const result = await action();
+    // Sama muutos meni nyt perille: vanha varoitus ei enää pidä paikkaansa.
+    const { error, unsaved } = useApp.getState();
+    if (error && unsaved === (text ?? null)) setError(null);
     bump();
     return result;
   } catch (e) {
