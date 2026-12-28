@@ -3,12 +3,17 @@
 //! - `POST /mcp` – MCP. Vastaus on aina JSON, ei SSE-virtaa eikä istuntoja; muut metodit → 405.
 //! - `POST /api/<komento>` – `{"ok": tulos}` tai `{"error": viesti}` kuten `paja-devserver`.
 //! - `GET /api/revision` – muutoslaskuri, joka kasvaa, kun tietokanta muuttuu.
-//! - `GET /health` – ainoa polku ilman avainta.
+//! - `GET /health` – ilman avainta.
+//! - `GET /` ja sen tiedostot – käyttöliittymä selaimeen, ilman avainta. Vain kun `web` on asetettu.
+//! - `POST /session` – kirjautuminen avaimella, `DELETE /session` – uloskirjautuminen. Istunnon
+//!   eväste kelpaa vain polkuihin `/api/*`.
 //!
 //! HTTPS ja julkinen osoite kuuluvat edessä olevalle välityspalvelimelle (ks. `deploy/`).
 
 pub mod auth;
 pub mod backup;
+pub mod sessions;
+pub mod web;
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -20,11 +25,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::body::{to_bytes, Body};
 use axum::extract::{Path as UrlPath, Request, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
+use axum::{Extension, Router};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::server::graceful::GracefulShutdown;
 use paja_core::{ChangeWatcher, Store};
@@ -35,9 +40,13 @@ use tokio::sync::Semaphore;
 use tower::ServiceExt;
 
 use auth::{Failures, Key};
+use sessions::Sessions;
+use web::Web;
 
 /// Suurin pyynnön runko. Pisinkin brief tai dokumentti mahtuu tähän moninkertaisesti.
 pub const MAX_BODY: usize = 2 * 1024 * 1024;
+/// Kirjautumispyynnön raja: se luetaan ennen kuin avain on tarkistettu.
+const MAX_LOGIN_BODY: usize = 4 * 1024;
 const MAX_CONNECTIONS: usize = 128;
 
 /// Otsikon `MCP-Protocol-Version` hyväksytyt arvot: `initialize` sopii aina uudemman, ja
@@ -54,6 +63,9 @@ pub struct Options {
     pub max_failures: u32,
     pub header_timeout: Duration,
     pub body_timeout: Duration,
+    /// Käyttöliittymä ja selainkirjautuminen. Ilman tätä niitä ei ole.
+    pub web: Option<Web>,
+    pub session_ttl: Duration,
 }
 
 impl Options {
@@ -65,6 +77,8 @@ impl Options {
             max_failures: 10,
             header_timeout: Duration::from_secs(30),
             body_timeout: Duration::from_secs(15),
+            web: None,
+            session_ttl: Duration::from_secs(30 * 24 * 60 * 60),
         }
     }
 }
@@ -72,6 +86,7 @@ impl Options {
 struct App {
     options: Options,
     failures: Failures,
+    sessions: Sessions,
     api: Store,
     mcp: McpServer,
     revision: Arc<AtomicU64>,
@@ -89,11 +104,16 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn open(db: &Path, options: Options) -> paja_core::Result<Server> {
-        let api = Store::open(db)?;
-        let mcp = McpServer {
-            tools: ToolRegistry::new(Store::open(db)?),
+    pub fn open(db: &Path, options: Options) -> Result<Server, String> {
+        let store = || {
+            Store::open(db).map_err(|e| format!("tietokantaa {} ei voi avata: {e}", db.display()))
         };
+        let api = store()?;
+        let mcp = McpServer {
+            tools: ToolRegistry::new(store()?),
+        };
+        // Oma tiedosto: kirjautuminen ei saa näkyä datan muutoksena eikä päätyä varmuuskopioihin.
+        let sessions = Sessions::open(db.with_extension("sessions"), options.session_ttl)?;
         // Laskuri alkaa kellosta, jotta se kasvaa myös palvelimen uudelleenkäynnistyksen yli.
         let start = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -107,6 +127,7 @@ impl Server {
             app: Arc::new(App {
                 failures: Failures::new(options.max_failures, Duration::from_secs(60)),
                 options,
+                sessions,
                 api,
                 mcp,
                 revision,
@@ -122,6 +143,7 @@ impl Server {
                 get(|| async { json_response(StatusCode::OK, &json!({"ok": true})) }),
             )
             .route("/mcp", post(mcp))
+            .route("/session", post(sign_in).delete(sign_out))
             .route("/api/revision", get(revision))
             .route("/api/{cmd}", post(api))
             .fallback(|| async { failure(StatusCode::NOT_FOUND, "Not found") })
@@ -175,6 +197,28 @@ async fn guard(State(app): State<Shared>, request: Request, next: Next) -> Respo
     if request.uri().path() == "/health" {
         return next.run(request).await;
     }
+    if let Some(web) = &app.options.web {
+        let path = request.uri().path();
+        if matches!(*request.method(), Method::GET | Method::HEAD) {
+            if let Some(response) = web.get(path) {
+                return response;
+            }
+        }
+        // `Authorization` ohittaa evästeen: avaimella tulevat pyynnöt käsitellään alempana.
+        let bearer = request.headers().contains_key(header::AUTHORIZATION);
+        let token = session_token(request.headers());
+        let from_browser = token.is_some() || request.headers().contains_key(header::ORIGIN);
+        if path == "/session" || (path.starts_with("/api/") && from_browser && !bearer) {
+            if !same_origin(&request) {
+                return failure(StatusCode::FORBIDDEN, "Origin not allowed");
+            }
+            let valid = |t: &str| app.sessions.is_valid(&app.options.key.session_hash(t));
+            if path == "/session" || token.is_some_and(valid) {
+                return next.run(request).await;
+            }
+            return failure(StatusCode::UNAUTHORIZED, "Signed out");
+        }
+    }
     let headers = request.headers();
     if let Some(origin) = headers.get(header::ORIGIN) {
         let allowed = origin
@@ -191,12 +235,17 @@ async fn guard(State(app): State<Shared>, request: Request, next: Next) -> Respo
         return next.run(request).await;
     }
 
-    let ip = client_ip(&app, &request);
+    let ip = client_ip(&app, request.headers(), request.extensions().get());
     // Puuttuva avain ei ole arvaus: asiakkaat kysyvät usein ensin ilman avainta.
     let count = match authorization {
         Some(_) => app.failures.record(ip),
         None => 0,
     };
+    wrong_key(&app, ip, count)
+}
+
+/// Vastaus väärään avaimeen. `count` on osoitteen yritysten määrä tässä jaksossa.
+fn wrong_key(app: &App, ip: IpAddr, count: u32) -> Response {
     let max = app.failures.max();
     if count == 1 || count == max + 1 {
         eprintln!("paja-server: väärä avain osoitteesta {ip} (yritys {count})");
@@ -214,17 +263,105 @@ async fn guard(State(app): State<Shared>, request: Request, next: Next) -> Respo
     response
 }
 
-fn client_ip(app: &App, request: &Request) -> IpAddr {
-    let peer = request
-        .extensions()
-        .get::<Peer>()
-        .map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0);
+/// Selaimen pyyntö tältä sivulta (CSRF-suoja). Kirjoituksissa selain lähettää aina `Origin`-otsikon;
+/// saman sivun GET-pyynnöistä se puuttuu.
+fn same_origin(request: &Request) -> bool {
+    let headers = request.headers();
+    let text = |name| headers.get(name).and_then(|v| v.to_str().ok());
+    if !headers.contains_key(header::ORIGIN) {
+        let site = text(header::HeaderName::from_static("sec-fetch-site"));
+        return request.method() == Method::GET && site.is_none_or(|s| s == "same-origin");
+    }
+    let (Some(origin), Some(host)) = (text(header::ORIGIN), text(header::HOST)) else {
+        return false;
+    };
+    let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
+    let scheme = match name {
+        "localhost" | "127.0.0.1" => "http://",
+        _ => "https://",
+    };
+    let https = origin.strip_prefix("https://");
+    https
+        .or_else(|| origin.strip_prefix(scheme))
+        .is_some_and(|o| o.eq_ignore_ascii_case(host))
+}
+
+fn session_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find(|(name, _)| *name == sessions::COOKIE)
+        .map(|(_, value)| value)
+}
+
+async fn sign_in(
+    State(app): State<Shared>,
+    peer: Option<Extension<Peer>>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let body = match read_json(&app, &headers, body, MAX_LOGIN_BODY).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let key = body["key"].as_str().unwrap_or_default();
+    if !app.options.key.matches(key) {
+        let ip = client_ip(&app, &headers, peer.as_deref());
+        return wrong_key(&app, ip, app.failures.record(ip));
+    }
+    let created = blocking({
+        let app = app.clone();
+        move || {
+            app.sessions
+                .create(|token| app.options.key.session_hash(token))
+        }
+    });
+    match created.await {
+        Ok(Ok(token)) => session_response(&app.sessions.cookie(&token)),
+        Ok(Err(e)) => session_failure(&e),
+        Err(response) => response,
+    }
+}
+
+async fn sign_out(State(app): State<Shared>, headers: HeaderMap) -> Response {
+    let hash = session_token(&headers).map(|t| app.options.key.session_hash(t));
+    let removed = blocking(move || hash.map_or(Ok(()), |hash| app.sessions.remove(&hash)));
+    match removed.await {
+        Ok(Ok(())) => session_response(&sessions::expired_cookie()),
+        Ok(Err(e)) => session_failure(&e),
+        Err(response) => response,
+    }
+}
+
+fn session_response(cookie: &str) -> Response {
+    let mut response = json_response(StatusCode::OK, &json!({"ok": null}));
+    match HeaderValue::from_str(cookie) {
+        Ok(cookie) => {
+            response.headers_mut().insert(header::SET_COOKIE, cookie);
+            response
+        }
+        Err(_) => failure(StatusCode::INTERNAL_SERVER_ERROR, "Internal error"),
+    }
+}
+
+fn session_failure(error: &std::io::Error) -> Response {
+    eprintln!("paja-server: istuntojen tallennus: {error}");
+    failure(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "Couldn’t save the session",
+    )
+}
+
+fn client_ip(app: &App, headers: &HeaderMap, peer: Option<&Peer>) -> IpAddr {
+    let peer = peer.map_or(IpAddr::from([0, 0, 0, 0]), |p| p.0);
     if !app.options.trust_proxy {
         return peer;
     }
     // Viimeinen arvo on oman välityspalvelimen lisäämä; aiemmat voi asiakas keksiä itse.
-    request
-        .headers()
+    headers
         .get_all("x-forwarded-for")
         .iter()
         .next_back()
@@ -235,7 +372,7 @@ fn client_ip(app: &App, request: &Request) -> IpAddr {
 }
 
 async fn mcp(State(app): State<Shared>, headers: HeaderMap, body: Body) -> Response {
-    let message = match read_json(&app, &headers, body).await {
+    let message = match read_json(&app, &headers, body, MAX_BODY).await {
         Ok(message) => message,
         Err(response) => return response,
     };
@@ -269,7 +406,7 @@ async fn api(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    let args = match read_json(&app, &headers, body).await {
+    let args = match read_json(&app, &headers, body, MAX_BODY).await {
         Ok(args) => args,
         Err(response) => return response,
     };
@@ -295,7 +432,12 @@ async fn blocking<T: Send + 'static>(
         .map_err(|_| failure(StatusCode::INTERNAL_SERVER_ERROR, "Internal error"))
 }
 
-async fn read_json(app: &App, headers: &HeaderMap, body: Body) -> Result<Value, Response> {
+async fn read_json(
+    app: &App,
+    headers: &HeaderMap,
+    body: Body,
+    max: usize,
+) -> Result<Value, Response> {
     let is_json = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -312,11 +454,10 @@ async fn read_json(app: &App, headers: &HeaderMap, body: Body) -> Result<Value, 
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse::<usize>().ok());
     let too_large = || failure(StatusCode::PAYLOAD_TOO_LARGE, "Request is too large");
-    if declared.is_some_and(|n| n > MAX_BODY) {
+    if declared.is_some_and(|n| n > max) {
         return Err(too_large());
     }
-    let bytes = match tokio::time::timeout(app.options.body_timeout, to_bytes(body, MAX_BODY)).await
-    {
+    let bytes = match tokio::time::timeout(app.options.body_timeout, to_bytes(body, max)).await {
         Err(_) => return Err(failure(StatusCode::REQUEST_TIMEOUT, "Request timed out")),
         Ok(Err(_)) => return Err(too_large()),
         Ok(Ok(bytes)) => bytes,

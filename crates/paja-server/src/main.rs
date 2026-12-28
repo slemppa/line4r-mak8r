@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use chrono::{Local, Offset, TimeZone};
-use paja_server::{auth::Key, backup, Options, Server};
+use paja_server::{auth::Key, backup, web::Web, Options, Server};
 
 const DEFAULT_TZ: &str = "Europe/Helsinki";
 
@@ -78,10 +78,13 @@ fn serve() -> Result<(), String> {
         .map(|o| o.trim().to_string())
         .filter(|o| !o.is_empty())
         .collect();
+    options.web = match var("PAJA_WEB") {
+        Some(dir) => Some(Web::load(Path::new(&dir))?),
+        None => None,
+    };
     let db = db_path()?;
     let address = var("PAJA_LISTEN").unwrap_or_else(|| "127.0.0.1:8421".into());
-    let server = Server::open(&db, options)
-        .map_err(|e| format!("tietokantaa {} ei voi avata: {e}", db.display()))?;
+    let server = Server::open(&db, options)?;
 
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime.block_on(async {

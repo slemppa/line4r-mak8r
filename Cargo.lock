@@ -2896,6 +2896,7 @@ dependencies = [
  "paja-api",
  "paja-core",
  "paja-mcp",
+ "rand",
  "rusqlite",
  "serde_json",
  "sha2 0.10.9",

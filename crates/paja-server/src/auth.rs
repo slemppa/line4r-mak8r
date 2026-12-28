@@ -52,8 +52,19 @@ impl Key {
         let Some((scheme, token)) = authorization.and_then(|v| v.split_once(' ')) else {
             return false;
         };
-        let given: [u8; 32] = Sha256::digest(token.trim()).into();
-        scheme.eq_ignore_ascii_case("bearer") && bool::from(given.ct_eq(&self.0))
+        scheme.eq_ignore_ascii_case("bearer") && self.matches(token)
+    }
+
+    /// Kirjautumissivulle liitetty avain.
+    pub fn matches(&self, text: &str) -> bool {
+        let given: [u8; 32] = Sha256::digest(text.trim()).into();
+        given.ct_eq(&self.0).into()
+    }
+
+    /// Istuntotunnuksen tiiviste. Avain on mukana, joten avaimen vaihto mitätöi kaikki istunnot.
+    pub fn session_hash(&self, token: &str) -> String {
+        let hash = Sha256::new().chain_update(self.0).chain_update(token);
+        crate::sessions::hex(&hash.finalize())
     }
 }
 
