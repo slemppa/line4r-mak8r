@@ -27,7 +27,7 @@ export const priorityOptions: PickerOption<Priority>[] = PRIORITIES.map((p, i) =
 /** Muuttaa issueta optimistisesti: `apply` päivittää paikallisen datan heti, tallennus jälkikäteen. */
 export function updateIssue(id: string, patch: IssuePatch, apply?: () => void) {
   apply?.();
-  return run(() => api.updateIssue(id, patch));
+  return run(() => api.updateIssue(id, patch), patch.description ?? patch.title ?? undefined);
 }
 
 export function isTypingTarget(t: EventTarget | null): boolean {

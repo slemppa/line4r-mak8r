@@ -82,8 +82,8 @@ export function IssueDetailView({ id }: { id: string }) {
           onClick={async () => {
             if (issue.archivedAt) await run(() => api.restoreIssue(id));
             else {
-              await run(() => api.archiveIssue(id));
-              useApp.getState().back();
+              const done = await run(() => api.archiveIssue(id));
+              if (done !== undefined) useApp.getState().back();
             }
           }}
         >
@@ -115,7 +115,7 @@ export function IssueDetailView({ id }: { id: string }) {
               </div>
             )}
             <TitleEditor key={`t-${issue.id}`} value={issue.title} onSave={(title) => patch({ title })} />
-            <DescriptionEditor key={`d-${issue.id}`} value={issue.description} onSave={(description) => patch({ description })} />
+            <DescriptionEditor key={`d-${issue.id}`} value={issue.description} onSave={async (description) => (await patch({ description })) !== undefined} />
 
             <SubIssues detail={data} />
 
@@ -188,13 +188,15 @@ export function DescriptionEditor({
   inset = false,
 }: {
   value: string;
-  onSave: (v: string) => void;
+  /** Palauttaa false, jos tallennus epäonnistui. Silloin editori ja teksti jäävät auki. */
+  onSave: (v: string) => Promise<boolean>;
   placeholder?: string;
   minRows?: number;
   /** Taulukkosolussa: ei ylämarginaalia. */
   inset?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [text, setText] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -208,8 +210,14 @@ export function DescriptionEditor({
   }, [editing]);
   useEffect(() => autosize(ref.current), [text]);
 
-  const save = () => {
-    if (text !== value) onSave(text);
+  const save = async () => {
+    if (saving) return;
+    if (text !== value) {
+      setSaving(true);
+      const ok = await onSave(text);
+      setSaving(false);
+      if (!ok) return;
+    }
     setEditing(false);
   };
 
@@ -238,6 +246,7 @@ export function DescriptionEditor({
         ref={ref}
         value={text}
         rows={minRows}
+        readOnly={saving}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -260,7 +269,7 @@ export function DescriptionEditor({
           <Button size="sm" variant="ghost" onClick={() => (setText(value), setEditing(false))}>
             Cancel
           </Button>
-          <Button size="sm" variant="primary" onClick={save}>
+          <Button size="sm" variant="primary" disabled={saving} onClick={save}>
             Save <Kbd className="border-white/25 bg-white/15 text-white">{MOD}↵</Kbd>
           </Button>
         </div>
@@ -565,7 +574,8 @@ function PropertyPanel({
                 if (!name) return;
                 const colors = ["#5e6ad2", "#8b5cf6", "#ec4899", "#ef4444", "#f59e0b", "#4cb782", "#3b82f6"];
                 const label = await run(() => api.createLabel(name, colors[Math.floor(Math.random() * colors.length)]));
-                if (label) patch({ labelIds: [...issue.labelIds, label.id] });
+                if (!label) return;
+                patch({ labelIds: [...issue.labelIds, label.id] });
                 setNewLabel("");
               }}
             >

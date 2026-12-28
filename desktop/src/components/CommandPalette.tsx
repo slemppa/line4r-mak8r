@@ -13,9 +13,10 @@ import {
   Search,
   SquarePen,
   Sun,
+  Server,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../lib/api";
+import { api, isTauri } from "../lib/api";
 import { useApp, useQuery, type Route, type Sheet } from "../lib/store";
 import type { SearchHit } from "../lib/types";
 import { AreaIcon } from "./icons";
@@ -133,6 +134,7 @@ export function CommandPalette() {
                 <Item icon={<Sun size={15} />} onSelect={() => (setTheme("light"), setOpen(false))}>Light theme</Item>
                 <Item icon={<Moon size={15} />} onSelect={() => (setTheme("dark"), setOpen(false))}>Dark theme</Item>
                 <Item icon={<LayoutGrid size={15} />} onSelect={() => (setTheme("system"), setOpen(false))}>Match system theme</Item>
+                {isTauri && <Item icon={<Server size={15} />} onSelect={() => sheet({ kind: "connection" })}>Server connection</Item>}
               </Command.Group>
             </Command.List>
           </Command>

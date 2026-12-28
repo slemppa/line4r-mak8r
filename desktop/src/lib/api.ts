@@ -7,6 +7,7 @@ import type {
   Area,
   AreaOverview,
   Comment,
+  ConnectionStatus,
   CommentKind,
   Cycle,
   CycleSection,
@@ -104,6 +105,42 @@ export const api = {
     return invoke<AppInfo>("info");
   },
 };
+
+async function invokeApp<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(cmd, args);
+}
+
+/** Palvelimen asetukset. Vain Tauri-sovelluksessa; avain kulkee vain sovellukseen päin. */
+export const connection = {
+  status: () => invokeApp<ConnectionStatus>("connection_status"),
+  test: (url: string, key: string) => invokeApp<null>("connection_test", { url, key }),
+  useServer: (url: string, key: string) => invokeApp<ConnectionStatus>("connection_use_server", { url, key }),
+  useLocal: () => invokeApp<ConnectionStatus>("connection_use_local"),
+};
+
+export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** Palvelin ei vastannut tai ei hyväksynyt avainta (ks. `paja_remote::OFFLINE`). */
+export const isOffline = (message: string): boolean => message.startsWith("Not connected: ");
+
+/** Kertoo yhteyden tilan heti ja aina, kun se muuttuu. */
+export function subscribeConnection(onStatus: (status: ConnectionStatus) => void): () => void {
+  if (!isTauri) return () => undefined;
+  let cancelled = false;
+  let unlisten: (() => void) | undefined;
+  void import("@tauri-apps/api/event").then(async ({ listen }) => {
+    const stop = await listen<ConnectionStatus>("paja://connection", (e) => onStatus(e.payload));
+    if (cancelled) return stop();
+    unlisten = stop;
+    const status = await connection.status();
+    if (!cancelled) onStatus(status);
+  });
+  return () => {
+    cancelled = true;
+    unlisten?.();
+  };
+}
 
 /** Kutsuu `onChange`, kun tietokanta muuttuu (myös toisen prosessin, kuten paja-mcp:n, kirjoituksista). */
 export function subscribeChanges(onChange: () => void): () => void {

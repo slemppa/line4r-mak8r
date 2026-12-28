@@ -223,6 +223,13 @@ export interface ProjectPatch {
   sortOrder?: number;
 }
 
+/** Mihin dataan sovellus on kytketty: tämän koneen kantaan vai palvelimeen. */
+export interface ConnectionStatus {
+  mode: "local" | "server";
+  url: string | null;
+  error: string | null;
+}
+
 export interface AppInfo {
   dbPath: string;
   mcpPath: string | null;

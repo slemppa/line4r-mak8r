@@ -15,6 +15,7 @@ import {
   SunMoon,
   Box,
   RefreshCcw,
+  Server,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { api, isTauri } from "../lib/api";
@@ -100,6 +101,7 @@ export function Sidebar() {
   const setPalette = useApp((s) => s.setPalette);
   const theme = useApp((s) => s.theme);
   const setTheme = useApp((s) => s.setTheme);
+  const connection = useApp((s) => s.connection);
   void revision;
 
   return (
@@ -209,6 +211,20 @@ export function Sidebar() {
         <ClaudeMark size={15} />
         Connect Claude
       </button>
+      {isTauri && (
+        <button
+          onClick={() => setSheet({ kind: "connection" })}
+          className="no-drag mb-1.5 flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-ink"
+        >
+          <Server size={15} />
+          <span className="flex-1 text-left">Server</span>
+          {connection?.mode === "server" && (
+            <span className={clsx("text-[11.5px]", connection.error ? "text-danger" : "text-faint")}>
+              {connection.error ? "Offline" : "Connected"}
+            </span>
+          )}
+        </button>
+      )}
       <div className="no-drag flex shrink-0 items-center gap-1 border-t border-line/70 pt-2">
         <button
           onClick={() => setPalette(true)}

@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { useEffect, useRef, useState } from "react";
+import { errorText, isOffline } from "./api";
+import type { ConnectionStatus } from "./types";
 
 export type Route =
   | { kind: "inbox" }
@@ -21,6 +23,7 @@ export type Sheet =
   | { kind: "editArea"; areaId: string }
   | { kind: "newDoc"; areaId?: string; projectId?: string }
   | { kind: "connectClaude" }
+  | { kind: "connection" }
   | null;
 
 export type QuickPicker = { kind: "status" | "priority"; issueId: string } | null;
@@ -35,6 +38,9 @@ interface AppState {
   palette: boolean;
   picker: QuickPicker;
   error: string | null;
+  /** Teksti, jota ei saatu tallennettua. Käyttäjä voi kopioida sen virhebannerista. */
+  unsaved: string | null;
+  connection: ConnectionStatus | null;
   theme: Theme;
   expandedAreas: Record<string, boolean>;
   navigate: (route: Route, opts?: { replace?: boolean }) => void;
@@ -43,7 +49,8 @@ interface AppState {
   setSheet: (sheet: Sheet) => void;
   setPalette: (open: boolean) => void;
   setPicker: (picker: QuickPicker) => void;
-  setError: (error: string | null) => void;
+  setError: (error: string | null, unsaved?: string) => void;
+  setConnection: (connection: ConnectionStatus) => void;
   setTheme: (theme: Theme) => void;
   toggleArea: (id: string) => void;
 }
@@ -74,6 +81,8 @@ export const useApp = create<AppState>((set, get) => ({
   palette: false,
   picker: null,
   error: null,
+  unsaved: null,
+  connection: null,
   theme: stored<Theme>("paja.theme", "system"),
   expandedAreas: stored<Record<string, boolean>>("paja.expandedAreas", {}),
   navigate: (route, opts) => {
@@ -97,7 +106,8 @@ export const useApp = create<AppState>((set, get) => ({
   setSheet: (sheet) => set({ sheet }),
   setPalette: (palette) => set({ palette }),
   setPicker: (picker) => set({ picker }),
-  setError: (error) => set({ error }),
+  setError: (error, unsaved) => set({ error, unsaved: unsaved ?? null }),
+  setConnection: (connection) => set({ connection }),
   setTheme: (theme) => {
     save("paja.theme", theme);
     set({ theme });
@@ -121,9 +131,10 @@ export function useQuery<T>(key: string, fetcher: () => Promise<T>): {
   mutate: (update: (prev: T | undefined) => T | undefined) => void;
 } {
   const revision = useApp((s) => s.revision);
-  const [state, setState] = useState<{ key: string; data: T | undefined; error: string | null }>({
+  const [state, setState] = useState<{ key: string; data: T | undefined; loaded: T | undefined; error: string | null }>({
     key,
     data: undefined,
+    loaded: undefined,
     error: null,
   });
   const fetcherRef = useRef(fetcher);
@@ -133,8 +144,17 @@ export function useQuery<T>(key: string, fetcher: () => Promise<T>): {
     let alive = true;
     fetcherRef
       .current()
-      .then((data) => alive && setState({ key, data, error: null }))
-      .catch((e: unknown) => alive && setState((s) => ({ key, data: s.key === key ? s.data : undefined, error: String(e) })));
+      .then((data) => alive && setState({ key, data, loaded: data, error: null }))
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setState((s) => {
+          const same = s.key === key;
+          // Yhteyden katketessa näkymä jää auki (keskeneräinen teksti säilyy) ja näyttää viimeksi
+          // haetun datan, ei tallentamatta jäänyttä muutosta.
+          if (same && s.loaded !== undefined && isOffline(errorText(e))) return { ...s, data: s.loaded, error: null };
+          return { key, data: same ? s.data : undefined, loaded: same ? s.loaded : undefined, error: String(e) };
+        });
+      });
     return () => {
       alive = false;
     };
@@ -149,15 +169,20 @@ export function useQuery<T>(key: string, fetcher: () => Promise<T>): {
   };
 }
 
-/** Ajaa kirjoituksen, näyttää virheen bannerissa ja päivittää kaikki näkymät. */
-export async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
+/**
+ * Ajaa kirjoituksen, näyttää virheen bannerissa ja päivittää kaikki näkymät. Virheessä palauttaa
+ * `undefined`. `text` on käyttäjän kirjoittama teksti, joka muuten katoaisi virheen mukana.
+ */
+export async function run<T>(action: () => Promise<T>, text?: string): Promise<T | undefined> {
   const { bump, setError } = useApp.getState();
   try {
     const result = await action();
     bump();
     return result;
   } catch (e) {
-    setError(e instanceof Error ? e.message : String(e));
+    const message = errorText(e);
+    if (isOffline(message)) setError(`Your change may not have been saved. ${message}`, text);
+    else setError(message);
     bump();
     return undefined;
   }

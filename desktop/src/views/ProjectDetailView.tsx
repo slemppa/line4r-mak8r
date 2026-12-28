@@ -24,7 +24,7 @@ export function ProjectDetailView({ id }: { id: string }) {
 
   const patch = (p: ProjectPatch) => {
     mutate((d) => (d ? { ...d, project: { ...d.project, ...(p as object) } } : d));
-    return run(() => api.updateProject(id, p));
+    return run(() => api.updateProject(id, p), p.name ?? p.appetite ?? undefined);
   };
 
   return (
@@ -50,8 +50,8 @@ export function ProjectDetailView({ id }: { id: string }) {
           size="sm"
           variant="ghost"
           onClick={async () => {
-            await run(() => api.archiveProject(id));
-            useApp.getState().back();
+            const done = await run(() => api.archiveProject(id));
+            if (done !== undefined) useApp.getState().back();
           }}
         >
           <Archive size={13} />
@@ -110,9 +110,9 @@ export function ProjectDetailView({ id }: { id: string }) {
             </span>
           </div>
 
-          <Brief detail={data} onSave={(md) => {
+          <Brief detail={data} onSave={async (md, text) => {
             mutate((d) => (d ? { ...d, project: { ...d.project, brief: md } } : d));
-            run(() => api.saveBrief(id, md));
+            return (await run(() => api.saveBrief(id, md), text)) !== undefined;
           }} />
 
           <Section title="Issues" count={data.total} action={
@@ -258,7 +258,7 @@ function InlineChip({ icon, value, placeholder, onSave }: { icon: ReactNode; val
   );
 }
 
-function Brief({ detail, onSave }: { detail: ProjectDetail; onSave: (md: string) => void }) {
+function Brief({ detail, onSave }: { detail: ProjectDetail; onSave: (md: string, text: string) => Promise<boolean> }) {
   const { sections, extra } = parseBrief(detail.project.brief);
   const filled = BRIEF_SECTIONS.filter((s) => (sections[s] ?? "").trim()).length;
   return (
@@ -280,7 +280,7 @@ function Brief({ detail, onSave }: { detail: ProjectDetail; onSave: (md: string)
                 placeholder="Not written yet"
                 minRows={3}
                 inset
-                onSave={(v) => onSave(serializeBrief({ ...sections, [s]: v }, extra))}
+                onSave={(v) => onSave(serializeBrief({ ...sections, [s]: v }, extra), v)}
               />
             </div>
           </div>

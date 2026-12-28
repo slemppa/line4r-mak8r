@@ -298,10 +298,14 @@ export function DocView({ id }: { id: string }) {
   if (error) return <div className="p-8 text-[13px] text-danger">{error}</div>;
   if (!data) return <Skeleton />;
   const area = sidebar.data?.areas.find((a) => a.id === data.areaId);
-  const save = (patch: { title?: string; body?: string }) => {
+  const save = async (patch: { title?: string; body?: string }) => {
     const next = { ...data, ...patch };
     mutate(() => next);
-    run(() => api.saveDoc({ id, areaId: next.areaId, projectId: next.projectId, title: next.title, body: next.body }));
+    const saved = await run(
+      () => api.saveDoc({ id, areaId: next.areaId, projectId: next.projectId, title: next.title, body: next.body }),
+      patch.body ?? patch.title,
+    );
+    return saved !== undefined;
   };
   return (
     <>
@@ -329,8 +333,8 @@ export function DocView({ id }: { id: string }) {
           size="sm"
           variant="ghost"
           onClick={async () => {
-            await run(() => api.archiveDoc(id));
-            useApp.getState().back();
+            const done = await run(() => api.archiveDoc(id));
+            if (done !== undefined) useApp.getState().back();
           }}
         >
           <Archive size={13} />
