@@ -2818,7 +2818,7 @@ dependencies = [
 
 [[package]]
 name = "paja-api"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "chrono",
  "paja-core",
@@ -2830,7 +2830,7 @@ dependencies = [
 
 [[package]]
 name = "paja-core"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "chrono",
  "dirs 5.0.1",
@@ -2847,7 +2847,7 @@ dependencies = [
 
 [[package]]
 name = "paja-desktop"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "keyring",
  "os_info",
@@ -2865,7 +2865,7 @@ dependencies = [
 
 [[package]]
 name = "paja-mcp"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "chrono",
  "paja-core",
@@ -2875,7 +2875,7 @@ dependencies = [
 
 [[package]]
 name = "paja-remote"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "paja-server",
  "serde_json",
@@ -2887,7 +2887,7 @@ dependencies = [
 
 [[package]]
 name = "paja-server"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "axum",
  "chrono",

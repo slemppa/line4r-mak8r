@@ -168,9 +168,8 @@ Muuten: `sudo docker compose logs paja caddy`.
   kirjautumista Safarin kanssa, joten siihen kirjaudutaan kerran erikseen.
 - **Työpöytäsovellus:** sivupalkin **Server**, osoite `https://paja.example.com` ja avain. Avain menee
   käyttöjärjestelmän avainsäilöön. Samasta ikkunasta pääsee takaisin tämän koneen omaan dataan.
-  Server-riviä ei ole julkaisussa 3.0.0. Jos uudempaa ei ole vielä
-  [julkaistu](https://github.com/slemppa/line4r-mak8r/releases), [rakenna sovellus itse](../README.md#rakenna-itse)
-  tai käytä selainta. Yhteys on kokeiltu macOS:ssä, ei vielä Windowsissa.
+  Tarvitset version 3.1.0 tai uudemman ([lataukset](https://github.com/slemppa/line4r-mak8r/releases)).
+  Yhteys on kokeiltu macOS:ssä, ei vielä Windowsissa.
 - **Claude selaimessa ja puhelimessa:** avaa selaimessa <https://claude.ai/customize/connectors> ja
   valitse **Add → Add custom connector**. Osoite on `https://paja.example.com/mcp`, **Sign-in method:
   API key** ja **Send as: Authorization: Bearer**. Lisäys tehdään kerran ja sama connector toimii myös
